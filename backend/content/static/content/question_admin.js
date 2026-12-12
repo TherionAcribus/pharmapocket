@@ -19,9 +19,11 @@
     style.textContent =
       ".pp-hidden{display:none !important;}" +
       ".pp-q-preview{margin-top:6px;font-size:12px;color:#667085;}" +
-      ".pp-q-preview code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,\"Liberation Mono\",\"Courier New\",monospace;}" +
+      ".pp-q-choice{display:inline-block;border:1px solid #d0d5dd;border-radius:999px;" +
+      "padding:1px 9px;margin:0 6px 2px 0;font-size:12px;background:#fff;color:#344054;}" +
+      ".pp-q-choice-correct{border-color:#0d9488;background:#ecfdf3;color:#0d9488;font-weight:700;}" +
       ".pp-good-answer{position:relative;border:1px solid #0d9488;border-radius:8px;padding:8px 10px;background:#ecfdf3;}" +
-      ".pp-good-answer-label{position:absolute;top:-10px;left:8px;background:#0d9488;color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,0.08);}"+
+      ".pp-good-answer-label{position:absolute;top:-10px;left:8px;background:#0d9488;color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,0.08);}" +
       ".pp-good-answer input{border-color:#0d9488;}";
     document.head.appendChild(style);
   }
@@ -56,6 +58,7 @@
     var first = document.getElementById(QCM_IDS[0]);
     var container = fieldContainerFor(first);
     if (!container) return;
+    if (container.dataset.ppDecorated !== "1") return;
     container.classList.remove("pp-good-answer");
     var badge = container.querySelector(".pp-good-answer-label");
     if (badge) badge.remove();
@@ -67,49 +70,45 @@
     return typeEl ? (typeEl.value || "") : "";
   }
 
-  function ensureTrueFalsePreview(selectEl) {
+  function renderTrueFalsePreview(selectEl) {
     var container = fieldContainerFor(selectEl);
-    if (!container) return null;
+    if (!container) return;
 
-    var existing = container.querySelector(".pp-q-preview");
-    if (existing) return existing;
-
-    var preview = document.createElement("div");
-    preview.className = "pp-q-preview";
-    preview.setAttribute("data-pp-question-preview", "1");
-    container.appendChild(preview);
-    return preview;
-  }
-
-  function updateTrueFalsePreview() {
-    var selectEl = document.getElementById(TF_ID);
-    if (!selectEl) return;
-
-    var preview = ensureTrueFalsePreview(selectEl);
-    if (!preview) return;
-
-    var v = (selectEl.value || "").toLowerCase();
-    if (!v) {
-      preview.textContent = "";
-      return;
+    var preview = container.querySelector(".pp-q-preview");
+    if (!preview) {
+      preview = document.createElement("div");
+      preview.className = "pp-q-preview";
+      preview.setAttribute("data-pp-question-preview", "1");
+      container.appendChild(preview);
     }
 
-    var choices;
-    if (v === "true") choices = ["Vrai", "Faux"];
-    else if (v === "false") choices = ["Faux", "Vrai"];
+    var value = (selectEl.value || "").toLowerCase();
+    // Garde-fou essentiel : ne rien réécrire si l'aperçu est déjà à jour. Toute
+    // écriture DOM déclenche le MutationObserver ci-dessous, qui relance cette
+    // fonction — réécrire à chaque passage crée une boucle de mutations
+    // permanente (CPU, batterie) tant que le formulaire est ouvert.
+    if (preview.dataset.ppValue === value) return;
+    preview.dataset.ppValue = value;
+    preview.textContent = "";
 
-    if (!choices) {
-      preview.textContent = "";
-      return;
-    }
+    if (value !== "true" && value !== "false") return;
 
-    preview.innerHTML =
-      "Choix générés: " +
-      "<code>[\"" +
-      choices[0] +
-      "\", \"" +
-      choices[1] +
-      "\"]</code> — bonne réponse: <code>index 0</code>";
+    var caption = document.createElement("span");
+    caption.textContent = "Aperçu des choix : ";
+    preview.appendChild(caption);
+
+    // Toujours dans l'ordre naturel ; seule la bonne réponse est surlignée.
+    ["Vrai", "Faux"].forEach(function (choice) {
+      var isCorrect = (value === "true") === (choice === "Vrai");
+      var chip = document.createElement("span");
+      chip.className = isCorrect ? "pp-q-choice pp-q-choice-correct" : "pp-q-choice";
+      chip.textContent = choice + (isCorrect ? " ✓" : "");
+      preview.appendChild(chip);
+    });
+
+    var note = document.createElement("span");
+    note.textContent = " — la proposition surlignée est la bonne réponse.";
+    preview.appendChild(note);
   }
 
   function applyVisibility() {
@@ -134,7 +133,7 @@
     }
 
     if (isTf) {
-      updateTrueFalsePreview();
+      renderTrueFalsePreview(tfEl);
     }
   }
 
@@ -148,10 +147,7 @@
     var tfEl = document.getElementById(TF_ID);
     if (tfEl && tfEl.dataset.ppBound !== "1") {
       tfEl.dataset.ppBound = "1";
-      tfEl.addEventListener("change", function () {
-        applyVisibility();
-        updateTrueFalsePreview();
-      });
+      tfEl.addEventListener("change", applyVisibility);
     }
   }
 

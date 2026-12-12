@@ -309,6 +309,80 @@ class CardImportTests(APITestCase):
         self.assertEqual(Question.objects.count(), 1)
         self.assertEqual(report["results"][0]["reused_questions"], 1)
 
+    def test_identical_question_is_reused_without_conflict_warning(self):
+        question = Question.objects.create(
+            type=Question.QuestionType.TRUE_FALSE,
+            prompt="Les IEC exposent à l'hyperkaliémie ?",
+            true_false_correct=Question.TrueFalseCorrect.TRUE,
+        )
+
+        report = import_cards(
+            [_card(questions=[{"type": "true_false", "prompt": question.prompt, "correct": "true"}])]
+        )
+
+        self.assertTrue(report["ok"], report)
+        self.assertNotIn("diffère", " ".join(report["results"][0]["warnings"]))
+
+    def test_reused_question_with_conflicting_answer_warns_and_stays_unchanged(self):
+        question = Question.objects.create(
+            type=Question.QuestionType.TRUE_FALSE,
+            prompt="Les IEC exposent à l'hyperkaliémie ?",
+            true_false_correct=Question.TrueFalseCorrect.TRUE,
+        )
+
+        report = import_cards(
+            [_card(questions=[{"type": "true_false", "prompt": question.prompt, "correct": "false"}])]
+        )
+
+        self.assertTrue(report["ok"], report)
+        self.assertEqual(Question.objects.count(), 1)
+        warnings = " ".join(report["results"][0]["warnings"])
+        self.assertIn("bonne réponse différente", warnings)
+        question.refresh_from_db()
+        self.assertEqual(question.true_false_correct, Question.TrueFalseCorrect.TRUE)
+
+    def test_reused_qcm_with_different_correct_answer_warns(self):
+        question = Question.objects.create(
+            type=Question.QuestionType.QCM,
+            prompt="Sous quel délai contrôler la kaliémie ?",
+            qcm_answer_1="7 à 14 jours",
+            qcm_answer_2="24 heures",
+            qcm_answer_3="3 mois",
+            qcm_answer_4="1 an",
+        )
+
+        report = import_cards(
+            [
+                _card(
+                    questions=[
+                        {
+                            "type": "qcm",
+                            "prompt": question.prompt,
+                            "answers": ["24 heures", "7 à 14 jours", "3 mois", "1 an"],
+                        }
+                    ]
+                )
+            ]
+        )
+
+        self.assertTrue(report["ok"], report)
+        self.assertIn("bonne réponse différente", " ".join(report["results"][0]["warnings"]))
+
+    def test_true_false_accepts_json_boolean_correct(self):
+        report = import_cards(
+            [
+                _card(
+                    questions=[
+                        {"type": "true_false", "prompt": "Les IEC exposent à l'hyperkaliémie ?", "correct": False}
+                    ]
+                )
+            ]
+        )
+
+        self.assertTrue(report["ok"], report)
+        question = Question.objects.get()
+        self.assertEqual(question.true_false_correct, Question.TrueFalseCorrect.FALSE)
+
     def test_recap_card_links_detail_created_earlier_in_the_batch(self):
         report = import_cards(
             [
@@ -526,6 +600,53 @@ class CardImportTests(APITestCase):
 
         self.assertFalse(report["ok"])
         self.assertIn("4 propositions", " ".join(report["results"][0]["errors"]))
+        self.assertEqual(Question.objects.count(), 0)
+
+    def test_qcm_more_than_four_answers_is_rejected_without_crash(self):
+        report = import_cards(
+            [_card(questions=[{"type": "qcm", "prompt": "Combien ?", "answers": ["a", "b", "c", "d", ""]}])]
+        )
+
+        self.assertFalse(report["ok"])
+        errors = " ".join(report["results"][0]["errors"])
+        self.assertIn("4 propositions", errors)
+        self.assertNotIn("Erreur inattendue", errors)
+        self.assertEqual(Question.objects.count(), 0)
+
+    def test_qcm_duplicate_answers_are_rejected(self):
+        report = import_cards(
+            [
+                _card(
+                    questions=[
+                        {
+                            "type": "qcm",
+                            "prompt": "Sous quel délai contrôler la kaliémie ?",
+                            "answers": ["7 à 14 jours", "24 heures", " 7 à 14 JOURS ", "1 an"],
+                        }
+                    ]
+                )
+            ]
+        )
+
+        self.assertFalse(report["ok"])
+        errors = " ".join(report["results"][0]["errors"])
+        self.assertIn("distinctes", errors)
+        self.assertNotIn("Erreur inattendue", errors)
+        self.assertEqual(Question.objects.count(), 0)
+
+    def test_difficulty_must_be_an_integer(self):
+        report = import_cards(
+            [
+                _card(
+                    questions=[
+                        {"type": "true_false", "prompt": "Question ?", "correct": "true", "difficulty": 3.5}
+                    ]
+                )
+            ]
+        )
+
+        self.assertFalse(report["ok"])
+        self.assertIn("difficulty", " ".join(report["results"][0]["errors"]))
         self.assertEqual(Question.objects.count(), 0)
 
     def test_empty_answer_express_is_rejected(self):

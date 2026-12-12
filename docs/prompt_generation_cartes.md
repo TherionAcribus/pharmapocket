@@ -106,7 +106,7 @@ rapport liste, carte par carte, ce qu'il faut corriger. Les fiches sont créées
 | `links` | ≤ 5, `title` + `url` http(s) obligatoires |
 | `categories_theme` | **≥ 1 obligatoire** ; `categories_maladies`, `_medicament`, `_pharmacologie` optionnelles |
 | `tags` | libres, créés à la volée |
-| `questions` | `qcm` (exactement 4 propositions, bonne réponse en 1re) ou `true_false` (`correct: "true"|"false"`), `difficulty` 1–5 |
+| `questions` | `qcm` (exactement 4 propositions **distinctes**, bonne réponse en 1re) ou `true_false` (`correct: "true"|"false"` ou booléen JSON), `difficulty` entier 1–5 |
 | `recap_points` | fiches `recap` uniquement ; `text` + `detail_card_slug` optionnel |
 | `related_articles` | slugs |
 | `subject` | `{name, slug?, label?}` — créé s'il n'existe pas |
@@ -152,7 +152,7 @@ Un type inconnu est refusé, avec la liste des types acceptés dans le message.
 | Tags | rattachés au tag existant quand ils n'en diffèrent que par la casse ou les accents (avec avertissement) ; créés sinon, et listés dans le rapport |
 | `detail_card_slug`, `related_articles` | cherchés d'abord dans le lot en cours, puis en base |
 | `subject` | retrouvé par slug puis par nom (accents/casse ignorés), **créé** sinon avec avertissement si un sujet très proche existe ; la fiche est ajoutée en fin de liste |
-| Questions | une question de même énoncé et de même type est réutilisée |
+| Questions | une question de même énoncé et de même type est réutilisée ; si le contenu importé en diffère (bonne réponse, propositions, explication, difficulté, source), elle est conservée **sans modification** et les différences remontent en avertissement |
 | Rich text | nettoyé (seules les balises autorisées survivent) |
 
 ### Réimporter une fiche corrigée

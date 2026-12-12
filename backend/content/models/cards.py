@@ -131,23 +131,51 @@ class Question(index.Indexed, models.Model):
         self.choices = None
         self.correct_answers = None
 
+    @staticmethod
+    def _normalized_answer(value: str) -> str:
+        """Forme canonique de comparaison : espaces réduits, casse ignorée."""
+        return " ".join((value or "").split()).lower()
+
     def clean(self):
         super().clean()
 
         if self.type == self.QuestionType.QCM:
-            a1 = (self.qcm_answer_1 or "").strip()
-            a2 = (self.qcm_answer_2 or "").strip()
-            a3 = (self.qcm_answer_3 or "").strip()
-            a4 = (self.qcm_answer_4 or "").strip()
+            answers = [
+                (self.qcm_answer_1 or "").strip(),
+                (self.qcm_answer_2 or "").strip(),
+                (self.qcm_answer_3 or "").strip(),
+                (self.qcm_answer_4 or "").strip(),
+            ]
+            (
+                self.qcm_answer_1,
+                self.qcm_answer_2,
+                self.qcm_answer_3,
+                self.qcm_answer_4,
+            ) = answers
+
             errors: dict[str, str] = {}
-            if not a1:
-                errors["qcm_answer_1"] = "Réponse 1 obligatoire (bonne réponse)."
-            if not a2:
-                errors["qcm_answer_2"] = "Réponse 2 obligatoire."
-            if not a3:
-                errors["qcm_answer_3"] = "Réponse 3 obligatoire."
-            if not a4:
-                errors["qcm_answer_4"] = "Réponse 4 obligatoire."
+            required_messages = [
+                "Réponse 1 obligatoire (bonne réponse).",
+                "Réponse 2 obligatoire.",
+                "Réponse 3 obligatoire.",
+                "Réponse 4 obligatoire.",
+            ]
+            for n, (answer, message) in enumerate(zip(answers, required_messages), start=1):
+                if not answer:
+                    errors[f"qcm_answer_{n}"] = message
+
+            seen: dict[str, int] = {}
+            for n, answer in enumerate(answers, start=1):
+                key = self._normalized_answer(answer)
+                if not key:
+                    continue
+                if key in seen:
+                    errors.setdefault(
+                        f"qcm_answer_{n}",
+                        f"Doublon de la réponse {seen[key]} : les propositions doivent être distinctes.",
+                    )
+                else:
+                    seen[key] = n
             if errors:
                 raise ValidationError(errors)
 

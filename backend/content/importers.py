@@ -23,6 +23,7 @@ from typing import Any
 
 import bleach
 from anyascii import anyascii
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils.text import slugify
@@ -589,6 +590,71 @@ def _resolve_image(image_id: Any, label: str, ctx: _Ctx):
     return image
 
 
+def _question_payload_field(field_name: str) -> str:
+    """Nom du champ du modèle ramené à la clé du JSON d'import, pour des
+    messages d'erreur directement utilisables par l'auteur du fichier."""
+    if field_name == "true_false_correct":
+        return "correct"
+    if field_name.startswith("qcm_answer_"):
+        try:
+            return f"answers[{int(field_name.rsplit('_', 1)[1]) - 1}]"
+        except ValueError:
+            pass
+    return field_name
+
+
+def _question_differences(existing: Question, qtype: str, fields: dict[str, Any]) -> list[str]:
+    """Différences significatives entre une question en base et son contenu réimporté.
+
+    La question existante n'est jamais modifiée (elle peut être partagée entre
+    plusieurs fiches) : ces éléments alimentent un avertissement pour que le
+    rédacteur tranche en connaissance de cause.
+    """
+    differences: list[str] = []
+    tf_labels = {
+        Question.TrueFalseCorrect.TRUE: "vrai",
+        Question.TrueFalseCorrect.FALSE: "faux",
+    }
+
+    if qtype == Question.QuestionType.QCM:
+        imported_correct = Question._normalized_answer(fields.get("qcm_answer_1", ""))
+        current_correct = Question._normalized_answer(existing.qcm_answer_1)
+        if imported_correct != current_correct:
+            differences.append(f"bonne réponse différente (« {existing.qcm_answer_1} » en base)")
+        else:
+            imported = sorted(
+                Question._normalized_answer(fields.get(f"qcm_answer_{n}", "")) for n in range(1, 5)
+            )
+            current = sorted(
+                Question._normalized_answer(getattr(existing, f"qcm_answer_{n}")) for n in range(1, 5)
+            )
+            if imported != current:
+                differences.append("propositions différentes")
+    elif qtype == Question.QuestionType.TRUE_FALSE:
+        imported_correct = fields.get("true_false_correct")
+        if imported_correct and imported_correct != existing.true_false_correct:
+            differences.append(
+                "bonne réponse différente "
+                f"(« {tf_labels.get(existing.true_false_correct, existing.true_false_correct)} » en base, "
+                f"« {tf_labels.get(imported_correct, imported_correct)} » importé)"
+            )
+
+    imported_explanation = _clean_str(fields.get("explanation"))
+    if imported_explanation and imported_explanation != (existing.explanation or "").strip():
+        differences.append("explication différente")
+
+    if fields.get("difficulty") and fields["difficulty"] != existing.difficulty:
+        differences.append(
+            f"difficulté différente ({existing.difficulty} en base, {fields['difficulty']} importé)"
+        )
+
+    source = fields.get("source")
+    if source is not None and source.id != existing.source_id:
+        differences.append("source différente")
+
+    return differences
+
+
 def _build_questions(raw: Any, ctx: _Ctx, *, create_sources: bool) -> list[Question]:
     if raw in (None, ""):
         return []
@@ -617,6 +683,9 @@ def _build_questions(raw: Any, ctx: _Ctx, *, create_sources: bool) -> list[Quest
             continue
 
         difficulty = item.get("difficulty", 3)
+        if isinstance(difficulty, bool) or (isinstance(difficulty, float) and not difficulty.is_integer()):
+            ctx.error(f"{label}.difficulty : entier entre 1 et 5 attendu.")
+            continue
         try:
             difficulty = int(difficulty)
         except (TypeError, ValueError):
@@ -638,7 +707,7 @@ def _build_questions(raw: Any, ctx: _Ctx, *, create_sources: bool) -> list[Quest
                 answers = [_clean_str(a) for a in answers]
             else:
                 answers = [_clean_str(item.get(f"qcm_answer_{n}")) for n in range(1, 5)]
-            if len([a for a in answers if a]) != 4:
+            if len(answers) != 4 or not all(answers):
                 ctx.error(
                     f"{label}.answers : 4 propositions attendues, la bonne réponse en première position."
                 )
@@ -649,14 +718,22 @@ def _build_questions(raw: Any, ctx: _Ctx, *, create_sources: bool) -> list[Quest
             for n, answer in enumerate(answers, start=1):
                 fields[f"qcm_answer_{n}"] = answer
         else:
-            correct = _clean_str(item.get("correct") or item.get("true_false_correct")).lower()
-            if correct in ("vrai", "true"):
-                correct = Question.TrueFalseCorrect.TRUE
-            elif correct in ("faux", "false"):
-                correct = Question.TrueFalseCorrect.FALSE
+            correct_value = item.get("correct")
+            if correct_value in (None, ""):
+                correct_value = item.get("true_false_correct")
+            if isinstance(correct_value, bool):
+                correct = (
+                    Question.TrueFalseCorrect.TRUE if correct_value else Question.TrueFalseCorrect.FALSE
+                )
             else:
-                ctx.error(f"{label}.correct : attendu « true » ou « false ».")
-                continue
+                normalized = _clean_str(correct_value).lower()
+                if normalized in ("vrai", "true"):
+                    correct = Question.TrueFalseCorrect.TRUE
+                elif normalized in ("faux", "false"):
+                    correct = Question.TrueFalseCorrect.FALSE
+                else:
+                    ctx.error(f"{label}.correct : attendu « true » ou « false ».")
+                    continue
             fields["true_false_correct"] = correct
 
         source_raw = item.get("source")
@@ -667,11 +744,29 @@ def _build_questions(raw: Any, ctx: _Ctx, *, create_sources: bool) -> list[Quest
 
         existing = Question.objects.filter(prompt=prompt, type=qtype).first()
         if existing is not None:
+            differences = _question_differences(existing, qtype, fields)
+            if differences:
+                ctx.warn(
+                    f"{label} : question existante réutilisée sans modification, mais le contenu "
+                    f"importé en diffère ({'; '.join(differences)})."
+                )
             ctx.reused_questions += 1
             questions.append(existing)
             continue
 
         question = Question(prompt=prompt, **fields)
+        try:
+            question.full_clean()
+        except ValidationError as exc:
+            if hasattr(exc, "message_dict"):
+                for field_name, messages in exc.message_dict.items():
+                    payload_name = _question_payload_field(field_name)
+                    for message in messages:
+                        ctx.error(f"{label}.{payload_name} : {message}")
+            else:
+                for message in exc.messages:
+                    ctx.error(f"{label} : {message}")
+            continue
         question.save()
         ctx.created_questions += 1
         questions.append(question)

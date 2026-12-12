@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PharmaPocket — frontend
 
-## Getting Started
+App **Next.js** (App Router, React 19) du projet PharmaPocket — voir le
+[README racine](../README.md) pour l'ensemble du démarrage.
 
-First, run the development server:
+## Dev
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # ajuster si besoin
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Variables d'environnement : voir `.env.example`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Qualité
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint        # eslint
+npx tsc --noEmit    # types
+npm test            # tests unitaires (node:test)
+npm run build       # build de production
+```
 
-## Learn More
+Tout est exécuté en CI (`.github/workflows/ci.yml`).
 
-To learn more about Next.js, take a look at the following resources:
+## Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/app/` — routes App Router (pages publiques, `/admin` protégé par son layout)
+- `src/components/` — composants partagés (`ui/` = primitives Radix/shadcn)
+- `src/lib/api/` — transport et modules par domaine, seule couche qui connaît les URLs
+- `src/lib/queries/` — hooks TanStack Query par domaine (cache, invalidations)
+- `src/lib/types.ts` — types générés depuis `../openapi/schema.yaml` (`npm run types:generate`),
+  ne pas modifier à la main
