@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { useUpdateOfficialPackProgress } from "@/lib/queries";
+import { useUpdateOfficialPackProgress } from "@/lib/queries/decks";
 import {
   SLIDE_TRANSITION_STORAGE_KEY,
   readAndClearPendingSlideDirectionFromSession,

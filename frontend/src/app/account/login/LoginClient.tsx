@@ -14,7 +14,8 @@ import { authLogin, authStartProviderRedirect, ensureCsrf, fetchMe } from "@/lib
 import { isApiError } from "@/lib/api/client";
 import { BAD_CREDENTIALS_MESSAGE, authErrorMessage } from "@/lib/authErrors";
 import { landingTargetToPath, sanitizeNextPath, signupHref } from "@/lib/authRedirect";
-import { queryKeys, resetSessionCache, useMe } from "@/lib/queries";
+import { queryKeys } from "@/lib/queries/keys";
+import { resetSessionCache, useMe } from "@/lib/queries/session";
 
 function parseAllauthAuthenticationResponseFromError(e: unknown):
   | { flows: Array<{ id: string; is_pending?: boolean }> }

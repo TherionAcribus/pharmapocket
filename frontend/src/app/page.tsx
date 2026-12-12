@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
 import { landingTargetToPath } from "@/lib/authRedirect";
-import { useLanding, useMe } from "@/lib/queries";
+import { useLanding } from "@/lib/queries/content";
+import { useMe } from "@/lib/queries/session";
 
 export default function Home() {
   const router = useRouter();

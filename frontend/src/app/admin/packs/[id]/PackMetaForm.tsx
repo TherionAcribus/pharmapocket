@@ -5,6 +5,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AdminPackDetail } from "@/lib/types";
+import { mediaUrl } from "@/lib/mediaUrl";
 
 function clampIntOrNull(value: string): number | null {
   const v = value.trim();
@@ -12,22 +13,6 @@ function clampIntOrNull(value: string): number | null {
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
   return Math.max(0, Math.floor(n));
-}
-
-/** L'API renvoie une URL relative servie par Django, pas par le front. */
-function resolveCoverImageSrc(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  const base =
-    process.env.NEXT_PUBLIC_MEDIA_BASE ||
-    process.env.NEXT_PUBLIC_API_BASE ||
-    (typeof window !== "undefined" ? window.location.origin : "");
-  const normalizedBase = base && base.includes(":3000") ? base.replace(":3000", ":8000") : base;
-  try {
-    return new URL(raw, normalizedBase).toString();
-  } catch {
-    return raw;
-  }
 }
 
 type PackMetaFormProps = {
@@ -80,7 +65,7 @@ export function PackMetaForm({
   }, [pack]);
 
   const coverImageSrc = React.useMemo(
-    () => resolveCoverImageSrc(pack?.cover_image_url),
+    () => mediaUrl(pack?.cover_image_url),
     [pack?.cover_image_url]
   );
 

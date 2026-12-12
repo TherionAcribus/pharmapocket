@@ -7,7 +7,8 @@ import { FilterSheet } from "@/components/FilterSheet";
 import { MicroCard } from "@/components/MicroCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useFeed, useMe, useReadStates } from "@/lib/queries";
+import { useFeed, useReadStates } from "@/lib/queries/content";
+import { useMe } from "@/lib/queries/session";
 import { getLocalReadState } from "@/lib/progressStore";
 import type { FeedQuery } from "@/lib/api/feed";
 

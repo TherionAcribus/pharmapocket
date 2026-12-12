@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { useToggleSaved } from "@/lib/queries";
+import { useToggleSaved } from "@/lib/queries/content";
 import {
   addLessonTime,
   getLocalReadState,

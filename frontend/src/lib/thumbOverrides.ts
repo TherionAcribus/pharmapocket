@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { useThumbOverridesQuery } from "@/lib/queries";
+import { useThumbOverridesQuery } from "@/lib/queries/content";
 import type { PatternName } from "@/components/thumbPatterns";
 import { normalizePattern } from "@/components/thumbPatterns";
 

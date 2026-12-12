@@ -8,16 +8,17 @@ import { LoginCta } from "@/components/LoginCta";
 import { MicroCard } from "@/components/MicroCard";
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
+import { useReadStates } from "@/lib/queries/content";
 import {
   useBulkAddCardsToDeck,
   useCopyOfficialPackToUserDeck,
   useDecks,
-  useMe,
   useOfficialPack,
-  useReadStates,
   useStartOfficialPack,
-} from "@/lib/queries";
+} from "@/lib/queries/decks";
+import { useMe } from "@/lib/queries/session";
 import { getLocalReadState } from "@/lib/progressStore";
+import { mediaUrl } from "@/lib/mediaUrl";
 
 const DECK_STORAGE_KEY = "pharmapocket:lastDeck";
 const RETURN_TO_STORAGE_KEY = "pp_reader:returnTo";
@@ -54,14 +55,6 @@ function toErrorMessage(e: unknown): string {
   return String(e);
 }
 
-function normalizeImageUrl(url?: string | null): string | null {
-  if (!url) return null;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  const base = process.env.NEXT_PUBLIC_MEDIA_BASE || process.env.NEXT_PUBLIC_API_BASE_URL || "";
-  if (!base) return url;
-  return `${base.replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`;
-}
-
 export default function PackDetailPage() {
   const router = useRouter();
   const routeParams = useParams<{ id: string }>();
@@ -94,7 +87,7 @@ export default function PackDetailPage() {
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [starting, setStarting] = React.useState(false);
 
-  const coverSrc = React.useMemo(() => normalizeImageUrl(pack?.cover_image_url), [pack?.cover_image_url]);
+  const coverSrc = React.useMemo(() => mediaUrl(pack?.cover_image_url), [pack?.cover_image_url]);
   const deckSlugs = React.useMemo(() => (pack?.cards ?? []).map((c) => c.slug), [pack?.cards]);
 
   const { data: readStates } = useReadStates(deckSlugs, isLoggedIn);

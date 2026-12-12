@@ -31,7 +31,9 @@ import {
 import { cn } from "@/lib/utils";
 import { EXPLORE_HOME, exploreSections, isExplorePath } from "@/components/ExploreTabs";
 import { authLogout } from "@/lib/api/auth";
-import { resetSessionCache, useMe, useSrsCounts, useTaxonomyTree } from "@/lib/queries";
+import { useTaxonomyTree } from "@/lib/queries/content";
+import { resetSessionCache, useMe } from "@/lib/queries/session";
+import { useSrsCounts } from "@/lib/queries/srs";
 import { availableCount, formatDueCount, REVIEW_DEFAULT_SCOPE } from "@/lib/review";
 import { ensureProgressSyncLoop, setProgressSyncEnabled } from "@/lib/progressSync";
 import type { TaxonomyNode } from "@/lib/types";

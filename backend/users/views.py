@@ -4,11 +4,12 @@ from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
+from pharmapocket.throttling import SensitiveBurstThrottle, SensitiveSustainedThrottle
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from pharmapocket.api_serializers import (
+from .serializers import (
     AccountSummarySerializer,
     AccountUpdateSerializer,
     CurrentUserSerializer,
@@ -17,7 +18,6 @@ from pharmapocket.api_serializers import (
     UserPreferencesSerializer,
     UserPreferencesUpdateSerializer,
 )
-from pharmapocket.throttling import SensitiveBurstThrottle, SensitiveSustainedThrottle
 
 try:
     from allauth.account.models import EmailAddress

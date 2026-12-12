@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useTags, useTaxonomyTree } from "@/lib/queries";
+import { useTags, useTaxonomyTree } from "@/lib/queries/content";
 import type { AdminMicroArticleSearchQuery } from "@/lib/api/admin";
 import type { AdminMicroArticleSearchResult, TaxonomyNode } from "@/lib/types";
 

@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
-import { useStaffGuard } from "@/lib/staffGuard";
 
 import { PackBulkAdd } from "./PackBulkAdd";
 import { PackCardsList } from "./PackCardsList";
@@ -17,13 +16,10 @@ export default function AdminPackDetailPage() {
   const routeParams = useParams<{ id: string }>();
   const packId = Number(routeParams?.id);
 
-  const { checking, isStaff } = useStaffGuard();
-  const editor = useAdminPackEditor(packId, isStaff);
+  const editor = useAdminPackEditor(packId);
 
   return (
     <MobileScaffold title="Admin — Pack" contentClassName="space-y-4">
-      {checking ? <div className="text-sm text-muted-foreground">Vérification…</div> : null}
-
       <div className="flex items-center justify-between gap-2">
         <Button asChild variant="outline">
           <Link href="/admin/packs">Retour</Link>

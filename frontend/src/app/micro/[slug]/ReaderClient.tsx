@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { useLoginHref } from "@/lib/authRedirect";
-import { useMe } from "@/lib/queries";
+import { useMe } from "@/lib/queries/session";
 import type { MicroArticleDetail } from "@/lib/types";
 
 import { DeckPickerSheet } from "./reader/DeckPickerSheet";

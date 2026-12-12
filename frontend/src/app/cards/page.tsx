@@ -14,10 +14,10 @@ import {
   useDeckCards,
   useDecks,
   useDeleteDeck,
-  useMe,
   usePatchDeck,
   useRemoveCardsFromDeck,
-} from "@/lib/queries";
+} from "@/lib/queries/decks";
+import { useMe } from "@/lib/queries/session";
 
 function toErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : "Erreur";

@@ -22,7 +22,6 @@ from .views import (
     LandingView,
     MicroArticleDetailView,
     MicroArticleListView,
-    MicroArticleReadStateView,
     OfficialDeckCopyToUserView,
     OfficialDeckProgressView,
     OfficialDeckStartView,
@@ -131,7 +130,6 @@ urlpatterns = [
         SavedMicroArticleDetailView.as_view(),
         name="saved-microarticle-detail",
     ),
-    path("read-state/", MicroArticleReadStateView.as_view(), name="microarticle-read-state"),
     path("sources/search/", SourceSearchView.as_view(), name="source-search"),
     # Subject API endpoints
     path("subjects/", SubjectListCreateView.as_view(), name="subject-list"),

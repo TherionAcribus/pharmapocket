@@ -12,7 +12,9 @@ import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
 import { useLoginHref, useSignupHref } from "@/lib/authRedirect";
 import { getLocalProgressState } from "@/lib/progressStore";
-import { useDecks, useMe, useSrsCounts } from "@/lib/queries";
+import { useDecks } from "@/lib/queries/decks";
+import { useMe } from "@/lib/queries/session";
+import { useSrsCounts } from "@/lib/queries/srs";
 import { availableCount, pluralCards, REVIEW_DEFAULT_SCOPE } from "@/lib/review";
 import { cn } from "@/lib/utils";
 

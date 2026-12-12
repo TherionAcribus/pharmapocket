@@ -28,10 +28,9 @@ from ..serializers import (
     MicroArticleCardSerializer,
     MicroArticleDetailSerializer,
     MicroArticleListSerializer,
-    ReadStateMapSerializer,
     SavedStateSerializer,
 )
-from ..serializers.inputs import ReadStateQuerySerializer, SavedMicroArticleCreateSerializer
+from ..serializers.inputs import SavedMicroArticleCreateSerializer
 from .helpers import (
     _apply_tree_filter,
     _get_default_deck,
@@ -408,50 +407,6 @@ class SavedMicroArticleDetailView(APIView):
         if default_deck is not None:
             DeckCard.objects.filter(deck=default_deck, microarticle_id=page.id).delete()
         return Response(status=204)
-
-
-class MicroArticleReadStateView(APIView):
-    """Projection en lecture seule de `LessonProgress.completed`, indexée par slug.
-
-    La progression (`/api/v1/learning/progress/`) est la seule source de vérité :
-    cette vue existe uniquement parce que le feed raisonne en slugs et non en
-    `lesson_id`. Les écritures passent par le sync de progression.
-
-    POST malgré la lecture seule : le feed accumule les slugs au fil du
-    défilement infini et une liste en query string finit par dépasser la limite
-    de longueur d'URL des serveurs et proxys. Le corps de requête n'a pas cette
-    limite, et la taille du lot reste bornée par `READ_STATE_MAX_SLUGS`.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    @extend_schema(
-        operation_id="content_read_state_list",
-        request=ReadStateQuerySerializer,
-        responses=ReadStateMapSerializer,
-    )
-    def post(self, request):
-        serializer = ReadStateQuerySerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        slugs = serializer.validated_data["slugs"]
-        if not slugs:
-            return Response({"items": {}})
-
-        pages = MicroArticlePage.objects.live().public().filter(slug__in=slugs)
-        slug_by_id = {p.id: p.slug for p in pages}
-
-        completed_ids = LessonProgress.objects.filter(
-            user=request.user,
-            lesson_id__in=list(slug_by_id),
-            completed=True,
-        ).values_list("lesson_id", flat=True)
-
-        # Un slug inconnu, non publié ou sans progression vaut « non lu ».
-        items = {slug: False for slug in slugs}
-        for lesson_id in completed_ids:
-            items[slug_by_id[lesson_id]] = True
-
-        return Response({"items": items})
 
 
 class SourceSearchSerializer(serializers.Serializer):

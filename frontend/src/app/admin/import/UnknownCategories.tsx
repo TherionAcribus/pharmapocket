@@ -5,7 +5,8 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { TaxonomyName } from "@/lib/api/taxonomies";
-import { useCreateTaxonomyNode, useTaxonomyTree } from "@/lib/queries";
+import { useCreateTaxonomyNode } from "@/lib/queries/admin";
+import { useTaxonomyTree } from "@/lib/queries/content";
 import type { TaxonomyNode, UnknownCategory } from "@/lib/types";
 
 const SELECT_CLASS =

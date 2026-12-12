@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
 import { LOGIN_PATH, landingTargetToPath, sanitizeNextPath } from "@/lib/authRedirect";
-import { useMe } from "@/lib/queries";
+import { useMe } from "@/lib/queries/session";
 
 export default function OAuthCallbackClient() {
   const router = useRouter();

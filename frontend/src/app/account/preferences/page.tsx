@@ -12,7 +12,7 @@ import {
   setStoredAccentColor,
 } from "@/lib/accentColor";
 import type { LandingRedirectTarget } from "@/lib/api/auth";
-import { useMe, usePatchPreferences, usePreferences } from "@/lib/queries";
+import { useMe, usePatchPreferences, usePreferences } from "@/lib/queries/session";
 import * as React from "react";
 
 const SLIDE_TRANSITION_STORAGE_KEY = "pp_reader_slide_transition";

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useCardDecks, useCreateDeck, useUpdateCardDecks } from "@/lib/queries";
+import { useCardDecks, useCreateDeck, useUpdateCardDecks } from "@/lib/queries/decks";
 import type { DeckMembership } from "@/lib/types";
 
 type DeckPickerSheetProps = {

@@ -11,7 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { useDecks, useMe, useRateSrsCard, useSrsCounts, useSrsNext } from "@/lib/queries";
+import { useDecks } from "@/lib/queries/decks";
+import { useMe } from "@/lib/queries/session";
+import { useRateSrsCard, useSrsCounts, useSrsNext } from "@/lib/queries/srs";
 import {
   availableCount,
   pluralCards,

@@ -3,7 +3,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from content.models import Deck, DeckCard, MicroArticlePage
-from content.serializers import MicroArticleCardSerializer
+from content.serializers import MicroArticleCardSerializer, ReadStateMapSerializer
+from content.serializers.inputs import ReadStateQuerySerializer
 from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
@@ -233,6 +234,50 @@ class ProgressImportView(APIView):
                     updated += 1
 
         return Response({"imported": imported, "updated": updated})
+
+
+class MicroArticleReadStateView(APIView):
+    """Projection en lecture seule de `LessonProgress.completed`, indexée par slug.
+
+    La progression (`/api/v1/learning/progress/`) est la seule source de vérité :
+    cette vue existe uniquement parce que le feed raisonne en slugs et non en
+    `lesson_id`. Les écritures passent par le sync de progression.
+
+    POST malgré la lecture seule : le feed accumule les slugs au fil du
+    défilement infini et une liste en query string finit par dépasser la limite
+    de longueur d'URL des serveurs et proxys. Le corps de requête n'a pas cette
+    limite, et la taille du lot reste bornée par `READ_STATE_MAX_SLUGS`.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="content_read_state_list",
+        request=ReadStateQuerySerializer,
+        responses=ReadStateMapSerializer,
+    )
+    def post(self, request):
+        serializer = ReadStateQuerySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        slugs = serializer.validated_data["slugs"]
+        if not slugs:
+            return Response({"items": {}})
+
+        pages = MicroArticlePage.objects.live().public().filter(slug__in=slugs)
+        slug_by_id = {p.id: p.slug for p in pages}
+
+        completed_ids = LessonProgress.objects.filter(
+            user=request.user,
+            lesson_id__in=list(slug_by_id),
+            completed=True,
+        ).values_list("lesson_id", flat=True)
+
+        # Un slug inconnu, non publié ou sans progression vaut « non lu ».
+        items = {slug: False for slug in slugs}
+        for lesson_id in completed_ids:
+            items[slug_by_id[lesson_id]] = True
+
+        return Response({"items": items})
 
 
 def _parse_int(value: str | None) -> int | None:

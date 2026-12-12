@@ -5,15 +5,10 @@ import { FileJson as FileJsonIcon, Image as ImageIcon, Package as PackageIcon } 
 
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
-import { useStaffGuard } from "@/lib/staffGuard";
 
 export default function AdminHomePage() {
-  const { checking } = useStaffGuard();
-
   return (
     <MobileScaffold title="Admin" contentClassName="space-y-4">
-      {checking ? <div className="text-sm text-muted-foreground">Vérification…</div> : null}
-
       <div className="rounded-xl border bg-card p-4 space-y-3">
         <div className="text-sm font-semibold">Outils</div>
         <div className="grid gap-2 sm:grid-cols-2">

@@ -17,7 +17,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { useTags, useTaxonomyTree } from "@/lib/queries";
+import { useTags, useTaxonomyTree } from "@/lib/queries/content";
 import { TaxonomyNode } from "@/lib/types";
 
 type Taxonomy = "pharmacologie" | "maladies" | "classes" | "theme" | "medicament";

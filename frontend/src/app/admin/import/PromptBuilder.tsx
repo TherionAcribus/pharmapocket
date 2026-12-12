@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useTags, useTaxonomyTree } from "@/lib/queries";
+import { useTags, useTaxonomyTree } from "@/lib/queries/content";
 import { buildCardPrompt, type PromptSource } from "@/lib/promptTemplate";
 import { useLocalDraft } from "@/lib/useLocalDraft";
 
@@ -24,11 +24,11 @@ const EMPTY_DRAFT: { information: string; cardCount: string; source: PromptSourc
  * telles qu'elles existent en base : c'est ce qui permet au modèle de recopier
  * des slugs valides, et de ne proposer un nom nouveau qu'à bon escient.
  */
-export function PromptBuilder({ enabled }: { enabled: boolean }) {
-  const theme = useTaxonomyTree("theme", enabled);
-  const maladies = useTaxonomyTree("maladies", enabled);
-  const medicament = useTaxonomyTree("medicament", enabled);
-  const pharmacologie = useTaxonomyTree("pharmacologie", enabled);
+export function PromptBuilder() {
+  const theme = useTaxonomyTree("theme");
+  const maladies = useTaxonomyTree("maladies");
+  const medicament = useTaxonomyTree("medicament");
+  const pharmacologie = useTaxonomyTree("pharmacologie");
   const tags = useTags();
 
   const [draft, setDraft, clearDraft] = useLocalDraft(DRAFT_KEY, EMPTY_DRAFT);

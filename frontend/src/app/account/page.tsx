@@ -14,12 +14,7 @@ import {
   authLogout,
   ensureCsrf,
 } from "@/lib/api/auth";
-import {
-  resetSessionCache,
-  useAccount,
-  useDeleteAccount,
-  usePatchAccount,
-} from "@/lib/queries";
+import { resetSessionCache, useAccount, useDeleteAccount, usePatchAccount } from "@/lib/queries/session";
 
 function toErrorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;

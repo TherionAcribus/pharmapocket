@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { useAdminPackBulkAdd, useAdminPacks } from "@/lib/queries";
+import { useAdminPackBulkAdd, useAdminPacks } from "@/lib/queries/admin";
 
 const SELECT_CLASS =
   "border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-9 rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]";
@@ -19,8 +19,8 @@ function toErrorMessage(e: unknown): string {
  * L'ajout en masse accepte déjà des slugs : l'import vient précisément d'en
  * produire la liste, autant éviter le détour par la page Packs.
  */
-export function AddToPack({ slugs, enabled }: { slugs: string[]; enabled: boolean }) {
-  const { data: packs = [] } = useAdminPacks(enabled);
+export function AddToPack({ slugs }: { slugs: string[] }) {
+  const { data: packs = [] } = useAdminPacks();
   const bulkAdd = useAdminPackBulkAdd();
 
   const [packId, setPackId] = React.useState("");

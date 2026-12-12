@@ -6,15 +6,9 @@ import Link from "next/link";
 import { ExploreTabs } from "@/components/ExploreTabs";
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
-import { useMe, useOfficialPacks } from "@/lib/queries";
-
-function normalizeImageUrl(url?: string | null): string | null {
-  if (!url) return null;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  const base = process.env.NEXT_PUBLIC_MEDIA_BASE || process.env.NEXT_PUBLIC_API_BASE_URL || "";
-  if (!base) return url;
-  return `${base.replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`;
-}
+import { mediaUrl } from "@/lib/mediaUrl";
+import { useOfficialPacks } from "@/lib/queries/decks";
+import { useMe } from "@/lib/queries/session";
 
 export default function PacksPage() {
   const { data: me } = useMe();
@@ -50,7 +44,7 @@ export default function PacksPage() {
       ) : (
         <div className="grid gap-2">
           {packs.map((p) => {
-            const src = normalizeImageUrl(p.cover_image_url);
+            const src = mediaUrl(p.cover_image_url);
             return (
               <Link
                 key={p.id}

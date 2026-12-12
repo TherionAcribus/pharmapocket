@@ -1,14 +1,9 @@
 from content.public_views import TagListView, TaxonomyResolveView, TaxonomyTreeView
 from django.urls import include, path
-
-from pharmapocket.auth_views import AccountView, CsrfView, DeleteAccountView, MeView, PreferencesView
+from learning.views import MicroArticleReadStateView
 
 urlpatterns = [
-    path("auth/csrf/", CsrfView.as_view(), name="auth-csrf"),
-    path("auth/me/", MeView.as_view(), name="auth-me"),
-    path("auth/preferences/", PreferencesView.as_view(), name="auth-preferences"),
-    path("auth/account/", AccountView.as_view(), name="auth-account"),
-    path("auth/account/delete/", DeleteAccountView.as_view(), name="auth-account-delete"),
+    path("auth/", include("users.urls")),
     path("taxonomies/<str:taxonomy>/tree/", TaxonomyTreeView.as_view(), name="taxonomy-tree"),
     path(
         "taxonomies/<str:taxonomy>/resolve/",
@@ -16,6 +11,8 @@ urlpatterns = [
         name="taxonomy-resolve",
     ),
     path("tags/", TagListView.as_view(), name="tag-list"),
+    # Vue dans learning (projection de la progression), mais chemin public historique conservé.
+    path("content/read-state/", MicroArticleReadStateView.as_view(), name="microarticle-read-state"),
     path("content/", include("content.urls")),
     path("learning/", include("learning.urls")),
 ]

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { useMe } from "@/lib/queries";
+import { useMe } from "@/lib/queries/session";
 
 /**
  * Garde des pages `/admin` : renvoie l'anonyme vers la connexion et

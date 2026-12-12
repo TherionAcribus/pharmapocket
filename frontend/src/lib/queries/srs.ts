@@ -1,0 +1,72 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  fetchSrsCounts,
+  fetchSrsNext,
+  postSrsReview,
+  type SrsCountsQuery,
+  type SrsNextQuery,
+} from "@/lib/api/srs";
+import { queryKeys } from "@/lib/queries/keys";
+import type { SrsCounts, SrsNext } from "@/lib/types";
+
+// -----------------------------------------------------------------------------
+// Révision (SRS)
+// -----------------------------------------------------------------------------
+
+/**
+ * `enabled` est piloté par la page : la session ne démarre que sur action
+ * explicite de l'utilisateur, jamais au montage.
+ *
+ * `staleTime: 0` / `gcTime: 0` : « la carte suivante » n'a aucun sens en cache,
+ * chaque demande doit interroger le serveur.
+ */
+export function useSrsNext(query: SrsNextQuery, enabled: boolean) {
+  return useQuery<SrsNext>({
+    queryKey: queryKeys.srsNext(query),
+    queryFn: () => fetchSrsNext(query),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/**
+ * Nombre de cartes disponibles pour un scope. Sert le badge de l'onglet « À
+ * revoir » et l'écran de démarrage : c'est un ordre de grandeur, pas la carte
+ * courante, d'où un `staleTime` généreux — chaque notation l'invalide.
+ */
+export function useSrsCounts(query: SrsCountsQuery, enabled = true) {
+  return useQuery<SrsCounts>({
+    queryKey: queryKeys.srsCounts(query),
+    queryFn: () => fetchSrsCounts(query),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * `POST /srs/review/` répond l'état de la carte *qu'on vient de noter*, pas la
+ * suivante — la poser en cache sous `srs-next` resservait donc éternellement la
+ * même carte. Seul le serveur peut désigner la suivante, puisque lui seul sait
+ * quelle échéance la note vient d'écrire : on redemande la file.
+ *
+ * L'invalidation de `srs-next` est attendue (et non lancée en arrière-plan) :
+ * la mutation reste ainsi « en cours » jusqu'à ce que la carte suivante soit
+ * là, ce qui laisse la page sur « Chargement… » au lieu de réafficher un
+ * instant la carte notée.
+ */
+export function useRateSrsCard() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postSrsReview,
+    onSuccess: async () => {
+      // Une note repousse l'échéance : tous les compteurs, tous scopes
+      // confondus, viennent de changer.
+      void queryClient.invalidateQueries({ queryKey: ["srs-counts"] });
+      await queryClient.invalidateQueries({ queryKey: ["srs-next"] });
+    },
+  });
+}

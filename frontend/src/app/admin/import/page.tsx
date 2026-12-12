@@ -6,8 +6,8 @@ import Link from "next/link";
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useImportCards } from "@/lib/queries";
-import { useStaffGuard } from "@/lib/staffGuard";
+import { getApiBaseUrl } from "@/lib/api/client";
+import { useImportCards } from "@/lib/queries/admin";
 import type { AdminCardImportReport, AdminCardImportResult } from "@/lib/types";
 import { useLocalDraft } from "@/lib/useLocalDraft";
 
@@ -34,12 +34,7 @@ function toErrorMessage(e: unknown): string {
 
 /** Base du backend, qui sert aussi bien l'API que l'admin Wagtail. */
 function backendUrl(path: string): string {
-  const base = (
-    process.env.NEXT_PUBLIC_MEDIA_BASE ||
-    process.env.NEXT_PUBLIC_API_BASE_URL ||
-    ""
-  ).replace(/\/$/, "");
-  return `${base}${path}`;
+  return `${getApiBaseUrl()}${path}`;
 }
 
 /**
@@ -163,7 +158,6 @@ function ResultCard({ result }: { result: AdminCardImportResult }) {
 }
 
 export default function AdminImportPage() {
-  const { checking, isStaff } = useStaffGuard();
   const importMutation = useImportCards();
 
   const [raw, setRaw, clearRaw] = useLocalDraft(JSON_DRAFT_KEY, "");
@@ -225,9 +219,7 @@ export default function AdminImportPage() {
 
   return (
     <MobileScaffold title="Admin — Import de fiches" contentClassName="space-y-4">
-      {checking ? <div className="text-sm text-muted-foreground">Vérification…</div> : null}
-
-      <PromptBuilder enabled={isStaff} />
+      <PromptBuilder />
 
       <div className="rounded-xl border bg-card p-4 space-y-3">
         <div className="text-sm font-semibold">2 · Importer le JSON</div>
@@ -370,7 +362,7 @@ export default function AdminImportPage() {
         </div>
       ) : null}
 
-      <AddToPack slugs={importedSlugs} enabled={isStaff} />
+      <AddToPack slugs={importedSlugs} />
     </MobileScaffold>
   );
 }

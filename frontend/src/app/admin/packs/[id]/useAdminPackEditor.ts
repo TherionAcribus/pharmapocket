@@ -12,7 +12,7 @@ import {
   useAdminUploadImage,
   useDeleteAdminPack,
   usePatchAdminPack,
-} from "@/lib/queries";
+} from "@/lib/queries/admin";
 import type { AdminMicroArticleSearchQuery, AdminPackInput } from "@/lib/api/admin";
 import type { AdminPackDetail } from "@/lib/types";
 
@@ -57,7 +57,7 @@ export type AdminPackEditor = {
  * leur résultat et publient elles-mêmes l'erreur, pour qu'aucun panneau n'ait
  * à manipuler les mutations.
  */
-export function useAdminPackEditor(packId: number, enabled: boolean): AdminPackEditor {
+export function useAdminPackEditor(packId: number, enabled = true): AdminPackEditor {
   const router = useRouter();
 
   const {

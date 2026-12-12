@@ -1,7 +1,7 @@
 /**
  * Descripteur partagé de la requête « overrides de vignettes ».
  *
- * Il vit hors de `lib/queries.ts` parce que le layout serveur doit lire la même
+ * Il vit hors de `lib/queries/` parce que le layout serveur doit lire la même
  * clé de cache et la même durée de fraîcheur que le hook client : or tout export
  * d'un module marqué `"use client"` devient, vu d'un composant serveur, une
  * référence client opaque — un objet proxy qu'on ne peut ni lire ni appeler

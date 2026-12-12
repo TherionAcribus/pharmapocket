@@ -9,6 +9,7 @@ import { ThemeIcon, resolveGeneratedThumbMetaWithOverrides } from "@/components/
 import { CardTypeBadge, ParentRecapLinks, RecapPointsList } from "@/components/SubjectNavigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { mediaUrl } from "@/lib/mediaUrl";
 import { useThumbOverrides } from "@/lib/thumbOverrides";
 import { cn } from "@/lib/utils";
 import type { MicroArticleDetail } from "@/lib/types";
@@ -17,16 +18,6 @@ import { RichText } from "@/components/RichText";
 import type { SeeMoreSections } from "./seeMoreSections";
 
 const LONG_PREVIEW_MAX_HEIGHT = 120;
-const API_BASE =
-  (process.env.NEXT_PUBLIC_API_BASE_URL && process.env.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "")) ||
-  "";
-
-function normalizeImageUrl(url?: string | null) {
-  if (!url) return null;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  if (!API_BASE) return url;
-  return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
-}
 
 function CreditLine({
   creditText,
@@ -146,11 +137,11 @@ export function ReaderCard({
   const { blocks, detailBlocks, hasDetails } = sections;
 
   const inlineIllustrationUrl = React.useMemo(() => {
-    if (data.cover_image_url) return normalizeImageUrl(data.cover_image_url);
+    if (data.cover_image_url) return mediaUrl(data.cover_image_url);
     const imageBlock = blocks.find((b) => b?.type === "image");
     const v = imageBlock && typeof imageBlock.value === "object" ? (imageBlock.value as Record<string, unknown>) : null;
     const image = v && typeof v.image === "object" ? (v.image as Record<string, unknown>) : null;
-    const url = image && typeof image.url === "string" ? normalizeImageUrl(image.url) : null;
+    const url = image && typeof image.url === "string" ? mediaUrl(image.url) : null;
     return url;
   }, [blocks, data.cover_image_url]);
 

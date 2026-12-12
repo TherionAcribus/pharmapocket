@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { MobileScaffold } from "@/components/MobileScaffold";
-import { resolveVisualCode, type VisualCode } from "@/components/GeneratedThumb";
+import { resolveVisualCode } from "@/components/GeneratedThumb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,209 +11,32 @@ import {
   useCreateAdminThumbOverride,
   useDeleteAdminThumbOverride,
   usePatchAdminThumbOverride,
-  useTaxonomyTree,
-} from "@/lib/queries";
-import { useStaffGuard } from "@/lib/staffGuard";
-import {
-  evaluateThumbContrast,
-  THUMB_DARKEN_OVERLAY_ALPHA,
-  WCAG_AA_NORMAL_TEXT_RATIO,
-  WCAG_NON_TEXT_RATIO,
-} from "@/lib/thumbContrast";
-import type { TaxonomyNode } from "@/lib/types";
+} from "@/lib/queries/admin";
+import { useTaxonomyTree } from "@/lib/queries/content";
+import { evaluateThumbContrast } from "@/lib/thumbContrast";
 import { cn } from "@/lib/utils";
-import { PATTERN_OPTIONS, ThumbPatternOverlay, type PatternName } from "@/components/thumbPatterns";
+import type { PatternName } from "@/components/thumbPatterns";
 
-type AdminRow = {
-  id: number;
-  pathology_slug: string;
-  bg: string;
-  accent: string;
-  pattern: PatternName;
-  updated_at?: string;
-};
-
-function toErrorMessage(e: unknown): string {
-  if (e instanceof Error) return e.message;
-  return String(e);
-}
-
-/** Approximation du `slugify` de Django, pour comparer une saisie libre aux slugs de la taxonomie. */
-function slugifyLoose(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-function normalizeHexForColorInput(value: string): string {
-  const v = value.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(v)) return v;
-  return "#000000";
-}
-
-function ThumbPreview({
-  bg,
-  accent,
-  pattern,
-  className,
-}: {
-  bg: string;
-  accent: string;
-  pattern: PatternName;
-  className?: string;
-}) {
-  return (
-    <div className={cn("relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border bg-muted", className)}>
-      <svg viewBox="0 0 64 64" className="absolute inset-0 h-full w-full" xmlns="http://www.w3.org/2000/svg">
-        <rect x="0" y="0" width="64" height="64" fill={bg} />
-        <ThumbPatternOverlay pattern={pattern} accent={accent} />
-        <rect x="0" y="0" width="64" height="64" fill="#000" opacity={THUMB_DARKEN_OVERLAY_ALPHA} />
-      </svg>
-    </div>
-  );
-}
-
-const PATTERN_LABELS: Record<PatternName, string> = {
-  waves: "Vagues",
-  chevrons: "Chevrons",
-  dots: "Points",
-  vlines: "Lignes verticales",
-  diagonals: "Diagonales",
-  grid: "Grille",
-  crosshatch: "Hachures croisées",
-  rings: "Anneaux",
-  pluses: "Croix",
-  triangles: "Triangles",
-};
-
-function PatternPicker({
-  name,
-  value,
-  bg,
-  accent,
-  disabled,
-  onChange,
-}: {
-  name: string;
-  value: PatternName;
-  bg: string;
-  accent: string;
-  disabled?: boolean;
-  onChange: (pattern: PatternName) => void;
-}) {
-  return (
-    <fieldset className="rounded-lg border bg-background p-3" disabled={disabled}>
-      <legend className="px-1 text-xs font-semibold text-muted-foreground">Motif</legend>
-      <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
-        {PATTERN_OPTIONS.map((pattern) => {
-          const label = PATTERN_LABELS[pattern];
-          return (
-            <label key={pattern} className="cursor-pointer" title={label}>
-              <input
-                type="radio"
-                name={name}
-                value={pattern}
-                checked={value === pattern}
-                onChange={() => onChange(pattern)}
-                className="peer sr-only"
-              />
-              <span className="block rounded-lg p-1 transition hover:bg-accent peer-checked:bg-primary/10 peer-checked:ring-2 peer-checked:ring-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
-                <ThumbPreview
-                  bg={bg}
-                  accent={accent}
-                  pattern={pattern}
-                  className="h-11 w-full rounded-md sm:h-12"
-                />
-                <span className="sr-only">{label}</span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
-function ContrastNotice({ bg, accent }: { bg: string; accent: string }) {
-  const result = evaluateThumbContrast(bg, accent);
-
-  if (!result) {
-    return (
-      <div
-        className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive"
-        role="status"
-      >
-        Contraste impossible à vérifier : saisissez deux couleurs hexadécimales au format #RRGGBB.
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={cn(
-        "rounded-md border p-2 text-xs",
-        result.passes
-          ? "border-emerald-600/30 bg-emerald-600/5 text-emerald-800 dark:text-emerald-300"
-          : "border-destructive/40 bg-destructive/5 text-destructive"
-      )}
-      role="status"
-    >
-      <div className="font-semibold">
-        {result.passes ? "Contraste WCAG suffisant" : "Contraste WCAG insuffisant"}
-      </div>
-      <div>
-        Label blanc : {result.labelRatio.toFixed(2)}:1 (minimum {WCAG_AA_NORMAL_TEXT_RATIO}:1) · Icône blanche :{" "}
-        {result.iconRatio.toFixed(2)}:1 (minimum {WCAG_NON_TEXT_RATIO}:1).
-      </div>
-      {!result.passes ? <div className="mt-1">Choisissez un fond plus sombre pour préserver la lisibilité.</div> : null}
-    </div>
-  );
-}
-
-type MaladieChoice = {
-  id: number;
-  slug: string;
-  name: string;
-  path: string;
-  domain?: string;
-};
-
-type CoverageItem = {
-  key: string;
-  pathology: MaladieChoice | null;
-  override: AdminRow | null;
-  visual: VisualCode;
-};
-
-function flattenNodes(nodes: TaxonomyNode[], prefix: string[] = []): MaladieChoice[] {
-  const out: MaladieChoice[] = [];
-  for (const n of nodes) {
-    const nextPrefix = [...prefix, n.name];
-    out.push({
-      id: n.id,
-      slug: n.slug,
-      name: n.name,
-      path: nextPrefix.join(" / "),
-      domain: n.domain,
-    });
-    if (n.children?.length) out.push(...flattenNodes(n.children, nextPrefix));
-  }
-  return out;
-}
+import { ContrastNotice } from "./ContrastNotice";
+import { PatternPicker } from "./PatternPicker";
+import { ThumbPreview } from "./ThumbPreview";
+import {
+  flattenNodes,
+  normalizeHexForColorInput,
+  slugifyLoose,
+  toErrorMessage,
+  type AdminRow,
+  type CoverageItem,
+  type MaladieChoice,
+} from "./utils";
 
 export default function AdminVignettesPage() {
-  const { checking, isStaff } = useStaffGuard();
-
   const {
     data: rows = [],
     isFetching: loading,
     error: rowsError,
     refetch,
-  } = useAdminThumbOverrides(isStaff);
+  } = useAdminThumbOverrides();
 
   const createMutation = useCreateAdminThumbOverride();
   const patchMutation = usePatchAdminThumbOverride();
@@ -447,8 +270,6 @@ export default function AdminVignettesPage() {
 
   return (
     <MobileScaffold title="Admin — Vignettes" contentClassName="space-y-4">
-      {checking ? <div className="text-sm text-muted-foreground">Vérification…</div> : null}
-
       <div className="rounded-xl border bg-card p-4 space-y-3">
         <div className="text-sm font-semibold">
           {styleSourceSlug ? `Appliquer le style de « ${styleSourceSlug} »` : "Créer un override"}

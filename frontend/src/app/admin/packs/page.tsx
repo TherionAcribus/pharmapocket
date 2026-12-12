@@ -7,8 +7,7 @@ import { useRouter } from "next/navigation";
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAdminPacks, useCreateAdminPack } from "@/lib/queries";
-import { useStaffGuard } from "@/lib/staffGuard";
+import { useAdminPacks, useCreateAdminPack } from "@/lib/queries/admin";
 
 function toErrorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
@@ -17,9 +16,8 @@ function toErrorMessage(e: unknown): string {
 
 export default function AdminPacksPage() {
   const router = useRouter();
-  const { checking, isStaff } = useStaffGuard();
 
-  const { data: packs = [], isFetching: loading, error: packsError, refetch } = useAdminPacks(isStaff);
+  const { data: packs = [], isFetching: loading, error: packsError, refetch } = useAdminPacks();
   const createPackMutation = useCreateAdminPack();
 
   const [createName, setCreateName] = React.useState("");
@@ -45,8 +43,6 @@ export default function AdminPacksPage() {
 
   return (
     <MobileScaffold title="Admin — Packs" contentClassName="space-y-4">
-      {checking ? <div className="text-sm text-muted-foreground">Vérification…</div> : null}
-
       <div className="rounded-xl border bg-card p-4 space-y-3">
         <div className="text-sm font-semibold">Créer un pack</div>
         <form className="flex gap-2" onSubmit={onCreate}>
