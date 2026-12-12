@@ -215,9 +215,7 @@ class ReadStateQuerySerializer(serializers.Serializer):
     def validate_slugs(self, value):
         slugs = list(dict.fromkeys(s.strip() for s in value if s.strip()))
         if len(slugs) > READ_STATE_MAX_SLUGS:
-            raise serializers.ValidationError(
-                f"slugs must contain at most {READ_STATE_MAX_SLUGS} items"
-            )
+            raise serializers.ValidationError(f"slugs must contain at most {READ_STATE_MAX_SLUGS} items")
         return slugs
 
 
@@ -361,9 +359,7 @@ class SubjectCreateSerializer(serializers.Serializer):
         error_messages=_required_messages("name is required"),
     )
     slug = serializers.CharField(required=False, allow_blank=True, allow_null=True)
-    description = serializers.CharField(
-        required=False, allow_blank=True, allow_null=True, default=""
-    )
+    description = serializers.CharField(required=False, allow_blank=True, allow_null=True, default="")
 
     def validate_description(self, value):
         return value or ""
@@ -565,9 +561,7 @@ def _check_pathology_exists(value: str) -> str:
 class ThumbOverrideCreateSerializer(serializers.Serializer):
     """POST /admin/thumb-overrides/"""
 
-    pathology_slug = SlugifiedField(
-        error_messages=_required_messages("pathology_slug is required")
-    )
+    pathology_slug = SlugifiedField(error_messages=_required_messages("pathology_slug is required"))
     bg = HexColorField(example="#6D5BD0")
     accent = HexColorField(example="#D7D2FF")
     pattern = serializers.ChoiceField(
@@ -678,9 +672,7 @@ class AdminPackCreateSerializer(_AdminPackFieldsMixin, serializers.Serializer):
     )
 
 
-class AdminPackPatchSerializer(
-    _AdminPackFieldsMixin, AtLeastOneFieldMixin, serializers.Serializer
-):
+class AdminPackPatchSerializer(_AdminPackFieldsMixin, AtLeastOneFieldMixin, serializers.Serializer):
     """PATCH /admin/packs/<id>/"""
 
     name = serializers.CharField(

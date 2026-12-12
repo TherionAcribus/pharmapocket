@@ -239,7 +239,9 @@ class AdminMicroArticleSearchView(APIView):
 
         tags = _parse_csv_strings(request.query_params.get("tags"))
 
-        has_filters = bool(theme_nodes or medicament_nodes or pharmacologie_nodes or maladies_nodes or tags or recent)
+        has_filters = bool(
+            theme_nodes or medicament_nodes or pharmacologie_nodes or maladies_nodes or tags or recent
+        )
         if not s and not has_filters:
             return Response([])
 
@@ -379,9 +381,7 @@ class AdminPackBulkAddView(APIView):
         serializer.is_valid(raise_exception=True)
         tokens: list[str] = serializer.validated_data["tokens"]
 
-        existing_ids = set(
-            DeckCard.objects.filter(deck_id=deck.id).values_list("microarticle_id", flat=True)
-        )
+        existing_ids = set(DeckCard.objects.filter(deck_id=deck.id).values_list("microarticle_id", flat=True))
 
         max_sort = (
             DeckCard.objects.filter(deck_id=deck.id)
@@ -400,9 +400,7 @@ class AdminPackBulkAddView(APIView):
 
         pages_by_slug = {}
         if wanted_slugs:
-            pages_by_slug = {
-                p.slug: p for p in MicroArticlePage.objects.filter(slug__in=wanted_slugs)
-            }
+            pages_by_slug = {p.slug: p for p in MicroArticlePage.objects.filter(slug__in=wanted_slugs)}
 
         added = 0
         already = 0

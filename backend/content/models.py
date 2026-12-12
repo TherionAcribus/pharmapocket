@@ -389,8 +389,7 @@ class BaseCategory(index.Indexed, MP_Node):
         # programmatic creation must use the same treebeard APIs.
         if self._state.adding and not self.path:
             raise ValueError(
-                f"New {type(self).__name__} nodes must be created with "
-                "add_root() or parent.add_child()"
+                f"New {type(self).__name__} nodes must be created with add_root() or parent.add_child()"
             )
 
         return super().save(*args, **kwargs)
@@ -435,8 +434,7 @@ class CategoryMaladies(BaseCategory):
         default="",
         verbose_name="Domaine",
         help_text=(
-            "Pilote la couleur et le motif de la vignette générée. "
-            "Laisser vide pour hériter du parent."
+            "Pilote la couleur et le motif de la vignette générée. Laisser vide pour hériter du parent."
         ),
     )
 
@@ -656,7 +654,7 @@ class MicroArticlePage(Page):
         min_num=1,
         default=[("reference", {})],
         max_num=5,
-        help_text="Sources principales de l'article (max 5). Un bloc vide est préajouté."
+        help_text="Sources principales de l'article (max 5). Un bloc vide est préajouté.",
     )
     takeaway = RichTextField(
         features=["bold", "italic", "link", "ol", "ul"],
@@ -1220,25 +1218,26 @@ class Subject(index.Indexed, ClusterableModel):
 
     def get_recap_card(self):
         """Retourne la carte récap si elle existe, sinon None."""
-        link = self.subject_cards.filter(
-            microarticle__card_type=CardType.RECAP
-        ).select_related("microarticle").first()
+        link = (
+            self.subject_cards.filter(microarticle__card_type=CardType.RECAP)
+            .select_related("microarticle")
+            .first()
+        )
         return link.microarticle if link else None
 
     def get_detail_cards(self):
         """Retourne les cartes détails ordonnées."""
         return [
             sc.microarticle
-            for sc in self.subject_cards.filter(
-                microarticle__card_type=CardType.DETAIL
-            ).select_related("microarticle").order_by("sort_order")
+            for sc in self.subject_cards.filter(microarticle__card_type=CardType.DETAIL)
+            .select_related("microarticle")
+            .order_by("sort_order")
         ]
 
     def get_all_cards(self):
         """Retourne toutes les cartes du sujet ordonnées."""
         return [
-            sc.microarticle
-            for sc in self.subject_cards.select_related("microarticle").order_by("sort_order")
+            sc.microarticle for sc in self.subject_cards.select_related("microarticle").order_by("sort_order")
         ]
 
 

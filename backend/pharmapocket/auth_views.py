@@ -112,11 +112,7 @@ class AccountView(APIView):
 
         if pseudo:
             user_model = get_user_model()
-            if (
-                user_model.objects.filter(pseudo__iexact=pseudo)
-                .exclude(id=user.id)
-                .exists()
-            ):
+            if user_model.objects.filter(pseudo__iexact=pseudo).exclude(id=user.id).exists():
                 return Response({"pseudo": "Already taken"}, status=400)
 
         user.pseudo = pseudo

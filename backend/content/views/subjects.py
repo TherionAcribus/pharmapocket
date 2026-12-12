@@ -189,10 +189,7 @@ class SubjectCardsView(APIView):
         if subject is None:
             return Response(status=404)
 
-        links = (
-            subject.subject_cards.select_related("microarticle")
-            .order_by("sort_order")
-        )
+        links = subject.subject_cards.select_related("microarticle").order_by("sort_order")
         items = [
             {
                 "id": link.id,

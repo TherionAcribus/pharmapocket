@@ -109,7 +109,9 @@ LOGGING = {
     },
 }
 
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -222,9 +224,7 @@ WAGTAILIMAGES_RENDITION_MODEL = "content.CustomRendition"
 # Upload limits enforced by the Wagtail admin and by content.views.AdminImageUploadView.
 # SVG is deliberately absent: an unsanitised SVG can carry JavaScript.
 WAGTAILIMAGES_EXTENSIONS = ["avif", "gif", "jpg", "jpeg", "png", "webp"]
-WAGTAILIMAGES_MAX_UPLOAD_SIZE = int(
-    os.environ.get("DJANGO_MAX_IMAGE_UPLOAD_SIZE", str(10 * 1024 * 1024))
-)
+WAGTAILIMAGES_MAX_UPLOAD_SIZE = int(os.environ.get("DJANGO_MAX_IMAGE_UPLOAD_SIZE", str(10 * 1024 * 1024)))
 if WAGTAILIMAGES_MAX_UPLOAD_SIZE <= 0:
     raise ImproperlyConfigured("DJANGO_MAX_IMAGE_UPLOAD_SIZE must be a positive number of bytes")
 
@@ -287,9 +287,7 @@ else:
 # Number of reverse proxies in front of the app whose X-Forwarded-For entries we
 # trust. Anything below that count in the header is client-supplied and must not
 # be used to identify a caller. See pharmapocket.throttling.get_client_ip.
-TRUSTED_PROXY_COUNT = int(
-    os.environ.get("DJANGO_TRUSTED_PROXY_COUNT", "1" if BEHIND_PROXY else "0")
-)
+TRUSTED_PROXY_COUNT = int(os.environ.get("DJANGO_TRUSTED_PROXY_COUNT", "1" if BEHIND_PROXY else "0"))
 if TRUSTED_PROXY_COUNT < 0:
     raise ImproperlyConfigured("DJANGO_TRUSTED_PROXY_COUNT must be zero or positive")
 
@@ -314,9 +312,7 @@ REST_FRAMEWORK = {
         "user": _throttle_rate("DJANGO_THROTTLE_RATE_USER", default="300/min"),
         # Applied on top of the defaults for endpoints that verify a secret.
         "sensitive_burst": _throttle_rate("DJANGO_THROTTLE_RATE_SENSITIVE_BURST", default="5/min"),
-        "sensitive_sustained": _throttle_rate(
-            "DJANGO_THROTTLE_RATE_SENSITIVE_SUSTAINED", default="30/hour"
-        ),
+        "sensitive_sustained": _throttle_rate("DJANGO_THROTTLE_RATE_SENSITIVE_SUSTAINED", default="30/hour"),
     },
 }
 
@@ -386,9 +382,7 @@ HEADLESS_FRONTEND_URLS = {
 }
 
 CORS_ALLOWED_ORIGINS = [
-    o.strip()
-    for o in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:3000").split(",")
-    if o.strip()
+    o.strip() for o in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -399,9 +393,7 @@ CORS_ALLOW_HEADERS = (*default_headers, "x-csrftoken")
 CORS_EXPOSE_HEADERS = ["Retry-After"]
 
 CSRF_TRUSTED_ORIGINS = [
-    o.strip()
-    for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",")
-    if o.strip()
+    o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",") if o.strip()
 ]
 
 # Forwarded scheme and host headers are trustworthy only when every request

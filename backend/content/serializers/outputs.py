@@ -128,10 +128,7 @@ class MicroArticleCardSerializer(serializers.Serializer):
 
     @staticmethod
     def _taxonomy_payload(queryset, *, domains: dict[int, str] | None = None) -> list[dict]:
-        items = [
-            {"id": item.id, "name": item.name, "slug": item.slug}
-            for item in queryset.all()
-        ]
+        items = [{"id": item.id, "name": item.name, "slug": item.slug} for item in queryset.all()]
         if domains is not None:
             for item in items:
                 item["domain"] = domains.get(item["id"], "")
@@ -195,10 +192,7 @@ class MicroArticleCardSerializer(serializers.Serializer):
         return self._stream_data(page.see_more)
 
     def get_tags_payload(self, page) -> list[dict]:
-        return [
-            {"id": tag.id, "name": tag.name, "slug": tag.slug}
-            for tag in page.tags.all()
-        ]
+        return [{"id": tag.id, "name": tag.name, "slug": tag.slug} for tag in page.tags.all()]
 
     def get_categories_theme_payload(self, page) -> list[dict]:
         return self._taxonomy_payload(page.categories_theme)
@@ -213,11 +207,7 @@ class MicroArticleCardSerializer(serializers.Serializer):
         return self._taxonomy_payload(page.categories_pharmacologie)
 
     def get_questions(self, page) -> list[dict]:
-        rows = (
-            page.microarticle_questions.select_related("question")
-            .all()
-            .order_by("sort_order")
-        )
+        rows = page.microarticle_questions.select_related("question").all().order_by("sort_order")
         return [
             {
                 "id": row.question_id,
@@ -273,9 +263,7 @@ class MicroArticleCardField(serializers.Field):
         super().__init__(**kwargs)
 
     def to_representation(self, page):
-        return MicroArticleCardSerializer(page, fields=(self.card_field,)).data[
-            self.card_field
-        ]
+        return MicroArticleCardSerializer(page, fields=(self.card_field,)).data[self.card_field]
 
 
 class TagPayloadSerializer(serializers.Serializer):

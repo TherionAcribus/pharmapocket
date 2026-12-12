@@ -63,9 +63,7 @@ def pack_bulk_add(request: HttpRequest, pack_id: int):
         not_found: list[str] = []
 
         max_sort = (
-            DeckCard.objects.filter(deck_id=pack.id)
-            .aggregate(Max("sort_order"))
-            .get("sort_order__max")
+            DeckCard.objects.filter(deck_id=pack.id).aggregate(Max("sort_order")).get("sort_order__max")
         )
         next_sort = int(max_sort) + 1 if max_sort is not None else 0
 

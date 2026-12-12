@@ -62,11 +62,7 @@ class CategoryNodeForm(WagtailAdminModelForm):
                 instance.save()
                 if parent_id != current_parent_id or "name" in self.changed_data:
                     if parent is None:
-                        other_root = (
-                            self._meta.model.get_root_nodes()
-                            .exclude(pk=instance.pk)
-                            .first()
-                        )
+                        other_root = self._meta.model.get_root_nodes().exclude(pk=instance.pk).first()
                         if other_root is not None:
                             instance.move(other_root, pos="sorted-sibling")
                     else:

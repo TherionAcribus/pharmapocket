@@ -67,9 +67,7 @@ class TaxonomyNodeSerializer(serializers.Serializer):
     parent_id = serializers.IntegerField(allow_null=True)
     children = serializers.SerializerMethodField()
 
-    @extend_schema_field(
-        lazy_serializer("content.serializers.responses.TaxonomyNodeSerializer")(many=True)
-    )
+    @extend_schema_field(lazy_serializer("content.serializers.responses.TaxonomyNodeSerializer")(many=True))
     def get_children(self, obj):
         return obj.get("children", []) if isinstance(obj, dict) else []
 
@@ -289,9 +287,7 @@ class SubjectCardSerializer(serializers.Serializer):
     microarticle_id = serializers.IntegerField()
     slug = serializers.CharField(required=False)
     title = serializers.CharField(required=False)
-    card_type = serializers.ChoiceField(
-        choices=["standard", "recap", "detail"], required=False
-    )
+    card_type = serializers.ChoiceField(choices=["standard", "recap", "detail"], required=False)
     label = serializers.CharField(allow_blank=True)
     sort_order = serializers.IntegerField()
 

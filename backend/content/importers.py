@@ -733,8 +733,7 @@ def _import_one(
         ctx.error("answer_express : obligatoire (une phrase construite, pas de puces).")
     elif _plain_len(answer_express) > ANSWER_EXPRESS_SOFT_LIMIT:
         ctx.warn(
-            f"answer_express : {_plain_len(answer_express)} caractères "
-            f"(cible ≈ {ANSWER_EXPRESS_SOFT_LIMIT})."
+            f"answer_express : {_plain_len(answer_express)} caractères (cible ≈ {ANSWER_EXPRESS_SOFT_LIMIT})."
         )
 
     # `answer_detail` est servi par l'API en tête de `see_more` : c'est le
@@ -742,8 +741,7 @@ def _import_one(
     answer_detail = sanitize_rich_text(payload.get("answer_detail"))
     if answer_detail and _plain_len(answer_detail) > ANSWER_DETAIL_SOFT_LIMIT:
         ctx.warn(
-            f"answer_detail : {_plain_len(answer_detail)} caractères "
-            f"(cible ≈ {ANSWER_DETAIL_SOFT_LIMIT})."
+            f"answer_detail : {_plain_len(answer_detail)} caractères (cible ≈ {ANSWER_DETAIL_SOFT_LIMIT})."
         )
 
     takeaway = sanitize_rich_text(payload.get("takeaway"))
@@ -781,7 +779,11 @@ def _import_one(
     if parent is None and existing is None:
         ctx.error("Aucune page d'index de micro-articles n'existe : créez-la d'abord dans Wagtail.")
 
-    questions = _build_questions(payload.get("questions"), ctx, create_sources=create_sources) if not ctx.errors else []
+    questions = (
+        _build_questions(payload.get("questions"), ctx, create_sources=create_sources)
+        if not ctx.errors
+        else []
+    )
 
     if ctx.errors:
         return {
@@ -820,9 +822,7 @@ def _import_one(
     page.tags.clear()
     if tags:
         page.tags.add(*tags)
-    page.microarticle_questions.set(
-        [MicroArticleQuestion(question=question) for question in questions]
-    )
+    page.microarticle_questions.set([MicroArticleQuestion(question=question) for question in questions])
 
     recap_points: list[RecapPoint] = []
     for i, item in enumerate(recap_points_raw):
@@ -872,9 +872,7 @@ def _import_one(
             subject = Subject.objects.filter(slug=subject_slug).first() if subject_slug else None
             if subject is None and name:
                 known_subjects = list(Subject.objects.all())
-                subject = next(
-                    (s for s in known_subjects if _normalize(s.name) == _normalize(name)), None
-                )
+                subject = next((s for s in known_subjects if _normalize(s.name) == _normalize(name)), None)
                 if subject is None:
                     near = _closest_name(name, [s.name for s in known_subjects])
                     if near is not None:

@@ -124,9 +124,7 @@ class SrsApiTests(APITestCase):
         third = self.client.get(url, secure=True)
         self.assertEqual(third.data["card"]["id"], self.card.id)
 
-        empty = self.client.get(
-            f"{url}&exclude_ids={self.card.id},{other.id}", secure=True
-        )
+        empty = self.client.get(f"{url}&exclude_ids={self.card.id},{other.id}", secure=True)
         self.assertEqual(empty.status_code, 200)
         self.assertIsNone(empty.data.get("card"))
 
@@ -141,10 +139,7 @@ class SrsApiTests(APITestCase):
                 secure=True,
             )
 
-        url = (
-            f"/api/v1/learning/srs/next/?scope=deck&deck_id={self.deck.id}"
-            "&only_due=false"
-        )
+        url = f"/api/v1/learning/srs/next/?scope=deck&deck_id={self.deck.id}&only_due=false"
         resp = self.client.get(f"{url}&exclude_ids={self.card.id}", secure=True)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data["card"]["id"], other.id)

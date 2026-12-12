@@ -309,9 +309,7 @@ class PublicApiSmokeTests(APITestCase):
             "pattern": PathologyThumbOverride.Pattern.WAVES,
         }
         defaults.update(overrides)
-        PathologyThumbOverride.objects.update_or_create(
-            pathology_slug="grippe", defaults=defaults
-        )
+        PathologyThumbOverride.objects.update_or_create(pathology_slug="grippe", defaults=defaults)
 
     def test_thumb_overrides_public_is_cacheable(self):
         self._seed_thumb_override()
@@ -374,7 +372,7 @@ class PublicApiSmokeTests(APITestCase):
         page = MicroArticlePage.objects.get(slug="metformine")
         MicroArticlePage.objects.filter(id=page.id).update(
             answer_express=(
-                '<p>Contenu <strong>fiable</strong></p>'
+                "<p>Contenu <strong>fiable</strong></p>"
                 '<img src=x onerror="alert(1)">'
                 '<a href="javascript:alert(1)">Lien malveillant</a>'
             )
@@ -534,7 +532,6 @@ class AdminImageUploadTests(APITestCase):
         self.assertEqual(resp.status_code, 400)
         self.assertIn("file", resp.data)
         self.assertEqual(get_image_model().objects.count(), 0)
-
 
     def test_disallowed_extension_is_rejected(self):
         # Real PNG bytes, but an extension outside WAGTAILIMAGES_EXTENSIONS (SVG = stored XSS).
@@ -771,9 +768,7 @@ class BulkWriteQueryCountTests(APITestCase):
         return subject
 
     def _reorder_query_count(self, subject: Subject) -> int:
-        ids = list(
-            subject.subject_cards.order_by("sort_order", "id").values_list("id", flat=True)
-        )
+        ids = list(subject.subject_cards.order_by("sort_order", "id").values_list("id", flat=True))
         # Ordre inversé : chaque carte change de position, donc chaque carte doit être écrite.
         return self._post_query_count(
             f"/api/v1/content/subjects/{subject.slug}/cards/reorder/",
@@ -791,9 +786,7 @@ class BulkWriteQueryCountTests(APITestCase):
 
     def test_subject_reorder_applies_the_requested_order(self):
         subject = self._subject_with_cards("reorder-apply", 3)
-        ids = list(
-            subject.subject_cards.order_by("sort_order", "id").values_list("id", flat=True)
-        )
+        ids = list(subject.subject_cards.order_by("sort_order", "id").values_list("id", flat=True))
         expected = [ids[2], ids[0], ids[1]]
 
         resp = self.client.post(
@@ -812,9 +805,7 @@ class BulkWriteQueryCountTests(APITestCase):
 
     def test_subject_reorder_ignores_unknown_ids(self):
         subject = self._subject_with_cards("reorder-unknown", 2)
-        ids = list(
-            subject.subject_cards.order_by("sort_order", "id").values_list("id", flat=True)
-        )
+        ids = list(subject.subject_cards.order_by("sort_order", "id").values_list("id", flat=True))
 
         resp = self.client.post(
             f"/api/v1/content/subjects/{subject.slug}/cards/reorder/",
@@ -1270,9 +1261,7 @@ class InputSerializerValidationTests(APITestCase):
 
         self.assertFieldError(self._post(url, {"card_id": "abc"}), "card_id", "card_id must be an integer")
         self.assertFieldError(self._post(url, {}), "card_id", "card_id is required")
-        self.assertFieldError(
-            self._post(url, {"card_id": 999999}), "card_id", "Unknown or unavailable card"
-        )
+        self.assertFieldError(self._post(url, {"card_id": 999999}), "card_id", "Unknown or unavailable card")
         self.assertEqual(self._post(url, {"card_id": self.card.id}).status_code, 200)
 
     def test_deck_bulk_add_requires_a_list(self):
@@ -1354,9 +1343,7 @@ class InputSerializerValidationTests(APITestCase):
             "Unknown microarticle",
         )
         self.assertFieldError(self._post("/api/v1/content/saved/", {}), "slug", "slug is required")
-        self.assertEqual(
-            self._post("/api/v1/content/saved/", {"slug": self.card.slug}).status_code, 200
-        )
+        self.assertEqual(self._post("/api/v1/content/saved/", {"slug": self.card.slug}).status_code, 200)
 
     def test_read_state_requires_slugs(self):
         self.assertFieldError(
@@ -1378,9 +1365,7 @@ class InputSerializerValidationTests(APITestCase):
             {"slugs": [f"fiche-{i}" for i in range(READ_STATE_MAX_SLUGS + 1)]},
         )
 
-        self.assertFieldError(
-            resp, "slugs", f"slugs must contain at most {READ_STATE_MAX_SLUGS} items"
-        )
+        self.assertFieldError(resp, "slugs", f"slugs must contain at most {READ_STATE_MAX_SLUGS} items")
 
     def test_read_state_is_derived_from_lesson_progress(self):
         other = self._add_page("Non lue", "non-lue")
@@ -1431,9 +1416,7 @@ class InputSerializerValidationTests(APITestCase):
             "accent",
             "accent must be a hex color (ex: #D7D2FF)",
         )
-        self.assertFieldError(
-            self._post(url, {**valid, "pattern": "spirales"}), "pattern", "invalid pattern"
-        )
+        self.assertFieldError(self._post(url, {**valid, "pattern": "spirales"}), "pattern", "invalid pattern")
         self.assertFieldError(
             self._post(url, {**valid, "pathology_slug": "###"}),
             "pathology_slug",
@@ -1561,9 +1544,7 @@ class InputSerializerValidationTests(APITestCase):
         )
         url = f"/api/v1/content/admin/thumb-overrides/{override.pathology_slug}/"
 
-        with self._race_on(
-            ThumbOverridePatchSerializer, "validate_pathology_slug", "pathologie-visee"
-        ):
+        with self._race_on(ThumbOverridePatchSerializer, "validate_pathology_slug", "pathologie-visee"):
             resp = self._patch(url, {"pathology_slug": "pathologie-visee"})
 
         self.assertFieldError(resp, "pathology_slug", "pathology_slug already exists")
@@ -1760,9 +1741,7 @@ class InputSerializerValidationTests(APITestCase):
         )
 
     def test_image_upload_reports_a_missing_file_under_the_file_key(self):
-        resp = self.client.post(
-            "/api/v1/content/admin/images/upload/", {}, format="multipart", secure=True
-        )
+        resp = self.client.post("/api/v1/content/admin/images/upload/", {}, format="multipart", secure=True)
         self.assertFieldError(resp, "file", "file is required")
 
 
@@ -1781,9 +1760,7 @@ class MicroArticleDetailSubjectQueryTests(APITestCase):
 
         self.subject = Subject.objects.create(name="Sujet détail", slug="sujet-detail")
 
-    def _add_card(
-        self, slug: str, card_type: str, *, subject=None, label: str = ""
-    ) -> MicroArticlePage:
+    def _add_card(self, slug: str, card_type: str, *, subject=None, label: str = "") -> MicroArticlePage:
         page = MicroArticlePage(
             title=slug.replace("-", " ").capitalize(),
             slug=slug,

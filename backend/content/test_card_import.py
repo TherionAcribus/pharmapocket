@@ -62,33 +62,40 @@ class CardImportTests(APITestCase):
     # -- Import nominal ----------------------------------------------------
 
     def test_import_creates_draft_card_with_resolved_relations(self):
-        report = import_cards([
-            _card(
-                key_points=["Risque d'hyperkaliémie", "Contrôle créatinine associé"],
-                takeaway="<p>Contrôle biologique systématique.</p>",
-                tags=["iec", "biologie"],
-                categories_maladies=[],
-                see_more=[
-                    {"type": "detail", "value": "<p>Le contrôle porte aussi sur la créatinine.</p>"},
-                    {"type": "monitoring", "value": {"what": "Kaliémie", "why": "Risque d'hyperkaliémie"}},
-                ],
-                questions=[
-                    {
-                        "type": "qcm",
-                        "prompt": "Sous quel délai contrôler la kaliémie ?",
-                        "answers": ["7 à 14 jours", "24 heures", "3 mois", "1 an"],
-                        "explanation": "Le contrôle précoce dépiste l'hyperkaliémie.",
-                        "difficulty": 2,
-                    }
-                ],
-            )
-        ])
+        report = import_cards(
+            [
+                _card(
+                    key_points=["Risque d'hyperkaliémie", "Contrôle créatinine associé"],
+                    takeaway="<p>Contrôle biologique systématique.</p>",
+                    tags=["iec", "biologie"],
+                    categories_maladies=[],
+                    see_more=[
+                        {"type": "detail", "value": "<p>Le contrôle porte aussi sur la créatinine.</p>"},
+                        {
+                            "type": "monitoring",
+                            "value": {"what": "Kaliémie", "why": "Risque d'hyperkaliémie"},
+                        },
+                    ],
+                    questions=[
+                        {
+                            "type": "qcm",
+                            "prompt": "Sous quel délai contrôler la kaliémie ?",
+                            "answers": ["7 à 14 jours", "24 heures", "3 mois", "1 an"],
+                            "explanation": "Le contrôle précoce dépiste l'hyperkaliémie.",
+                            "difficulty": 2,
+                        }
+                    ],
+                )
+            ]
+        )
 
         self.assertTrue(report["ok"], report)
         page = MicroArticlePage.objects.get(slug="quand-controler-la-kaliemie-sous-iec")
         self.assertFalse(page.live)
         self.assertEqual(page.card_type, CardType.STANDARD)
-        self.assertEqual([b.value for b in page.key_points], ["Risque d'hyperkaliémie", "Contrôle créatinine associé"])
+        self.assertEqual(
+            [b.value for b in page.key_points], ["Risque d'hyperkaliémie", "Contrôle créatinine associé"]
+        )
         self.assertEqual(list(page.categories_theme.values_list("slug", flat=True)), ["cardiologie"])
         self.assertEqual(sorted(t.name for t in page.tags.all()), ["biologie", "iec"])
         self.assertEqual(len(page.see_more), 2)
@@ -99,12 +106,15 @@ class CardImportTests(APITestCase):
         self.assertEqual(report["results"][0]["created_sources"], ["Bon usage des IEC"])
 
     def test_answer_detail_is_stored_and_served_in_see_more(self):
-        report = import_cards([
-            _card(
-                answer_detail="<p>Le contrôle porte sur la kaliémie <b>et</b> la créatinine.</p>",
-                see_more=[{"type": "final_summary", "value": "Contrôle à J7-J14."}],
-            )
-        ], publish=True)
+        report = import_cards(
+            [
+                _card(
+                    answer_detail="<p>Le contrôle porte sur la kaliémie <b>et</b> la créatinine.</p>",
+                    see_more=[{"type": "final_summary", "value": "Contrôle à J7-J14."}],
+                )
+            ],
+            publish=True,
+        )
 
         self.assertTrue(report["ok"], report)
         page = MicroArticlePage.objects.get(id=report["results"][0]["id"])
@@ -135,15 +145,17 @@ class CardImportTests(APITestCase):
         self.assertEqual(report["results"][0]["created_sources"], [])
 
     def test_partial_publication_dates_are_accepted_and_flagged(self):
-        report = import_cards([
-            _card(
-                sources=[
-                    {"source": {"name": "Article 2009", "publication_date": "2009"}},
-                    {"source": {"name": "Reco de mai 2018", "publication_date": "2018-05"}},
-                    {"source": {"name": "Année numérique", "publication_date": 2024}},
-                ]
-            )
-        ])
+        report = import_cards(
+            [
+                _card(
+                    sources=[
+                        {"source": {"name": "Article 2009", "publication_date": "2009"}},
+                        {"source": {"name": "Reco de mai 2018", "publication_date": "2018-05"}},
+                        {"source": {"name": "Année numérique", "publication_date": 2024}},
+                    ]
+                )
+            ]
+        )
 
         self.assertTrue(report["ok"], report)
         self.assertEqual(Source.objects.get(name="Article 2009").publication_date, date(2009, 1, 1))
@@ -155,17 +167,17 @@ class CardImportTests(APITestCase):
         self.assertIn("mois seul « 2018-05 »", warnings)
 
     def test_french_date_format_is_accepted(self):
-        report = import_cards([
-            _card(sources=[{"source": {"name": "Fiche datée", "publication_date": "15/01/2024"}}])
-        ])
+        report = import_cards(
+            [_card(sources=[{"source": {"name": "Fiche datée", "publication_date": "15/01/2024"}}])]
+        )
 
         self.assertTrue(report["ok"], report)
         self.assertEqual(Source.objects.get(name="Fiche datée").publication_date, date(2024, 1, 15))
 
     def test_unparsable_date_is_still_rejected(self):
-        report = import_cards([
-            _card(sources=[{"source": {"name": "X", "publication_date": "printemps 2024"}}])
-        ])
+        report = import_cards(
+            [_card(sources=[{"source": {"name": "X", "publication_date": "printemps 2024"}}])]
+        )
 
         self.assertFalse(report["ok"])
         self.assertIn("date invalide", report["results"][0]["errors"][0])
@@ -177,19 +189,21 @@ class CardImportTests(APITestCase):
             publisher="ANSM",
         )
 
-        report = import_cards([
-            _card(
-                sources=[
-                    {
-                        "source": {
-                            "name": "bon usage des iéc",
-                            "url": "https://ansm.example/iec",
-                            "publisher": "ansm",
+        report = import_cards(
+            [
+                _card(
+                    sources=[
+                        {
+                            "source": {
+                                "name": "bon usage des iéc",
+                                "url": "https://ansm.example/iec",
+                                "publisher": "ansm",
+                            }
                         }
-                    }
-                ]
-            )
-        ])
+                    ]
+                )
+            ]
+        )
 
         self.assertTrue(report["ok"], report)
         self.assertEqual(Source.objects.count(), 1)
@@ -199,9 +213,9 @@ class CardImportTests(APITestCase):
     def test_punctuation_variant_of_a_source_name_is_the_same_source(self):
         source = Source.objects.create(name="HAS — Vaccination contre le zona", publisher="HAS")
 
-        report = import_cards([
-            _card(sources=[{"source": {"name": "HAS - Vaccination contre le zona", "publisher": "HAS"}}])
-        ])
+        report = import_cards(
+            [_card(sources=[{"source": {"name": "HAS - Vaccination contre le zona", "publisher": "HAS"}}])]
+        )
 
         self.assertTrue(report["ok"], report)
         self.assertEqual(Source.objects.count(), 1)
@@ -215,18 +229,20 @@ class CardImportTests(APITestCase):
             publisher="ANSM",
         )
 
-        report = import_cards([
-            _card(
-                sources=[
-                    {
-                        "source": {
-                            "name": "Isotrétinoïne orale : conditions de prescription et délivrance",
-                            "publisher": "ANSM",
+        report = import_cards(
+            [
+                _card(
+                    sources=[
+                        {
+                            "source": {
+                                "name": "Isotrétinoïne orale : conditions de prescription et délivrance",
+                                "publisher": "ANSM",
+                            }
                         }
-                    }
-                ]
-            )
-        ])
+                    ]
+                )
+            ]
+        )
 
         self.assertTrue(report["ok"], report)
         # Un ensemble ouvert : on crée, mais on prévient plutôt que de fusionner.
@@ -236,9 +252,9 @@ class CardImportTests(APITestCase):
     def test_unrelated_source_of_the_same_publisher_is_not_flagged(self):
         Source.objects.create(name="Bon usage des IEC", publisher="ANSM")
 
-        report = import_cards([
-            _card(sources=[{"source": {"name": "Contraception et isotrétinoïne", "publisher": "ANSM"}}])
-        ])
+        report = import_cards(
+            [_card(sources=[{"source": {"name": "Contraception et isotrétinoïne", "publisher": "ANSM"}}])]
+        )
 
         self.assertTrue(report["ok"], report)
         self.assertNotIn("très proche de", " ".join(report["results"][0]["warnings"]))
@@ -246,16 +262,12 @@ class CardImportTests(APITestCase):
     def test_subject_is_matched_by_name_and_near_duplicates_are_flagged(self):
         import_cards([_card(subject={"name": "Délivrance isotrétinoïne"})])
 
-        matched = import_cards([
-            _card(title="Fiche B", subject={"name": "delivrance isotretinoine"})
-        ])
+        matched = import_cards([_card(title="Fiche B", subject={"name": "delivrance isotretinoine"})])
         self.assertTrue(matched["ok"], matched)
         self.assertEqual(Subject.objects.count(), 1)
         self.assertFalse(matched["results"][0]["created_subject"])
 
-        flagged = import_cards([
-            _card(title="Fiche C", subject={"name": "Délivrance de l'isotrétinoïne"})
-        ])
+        flagged = import_cards([_card(title="Fiche C", subject={"name": "Délivrance de l'isotrétinoïne"})])
         self.assertTrue(flagged["ok"], flagged)
         self.assertEqual(Subject.objects.count(), 2)
         self.assertTrue(flagged["results"][0]["created_subject"])
@@ -270,9 +282,7 @@ class CardImportTests(APITestCase):
     def test_tag_differing_only_by_case_or_accent_is_attached_to_the_existing_one(self):
         import_cards([_card(tags=["iec", "insuffisance-renale"])])
 
-        report = import_cards(
-            [_card(title="Deuxième fiche", tags=["IEC", "Insuffisance-Rénale"])]
-        )
+        report = import_cards([_card(title="Deuxième fiche", tags=["IEC", "Insuffisance-Rénale"])])
 
         self.assertTrue(report["ok"], report)
         result = report["results"][0]
@@ -291,26 +301,31 @@ class CardImportTests(APITestCase):
             true_false_correct=Question.TrueFalseCorrect.TRUE,
         )
 
-        report = import_cards([
-            _card(questions=[{"type": "true_false", "prompt": question.prompt, "correct": "true"}])
-        ])
+        report = import_cards(
+            [_card(questions=[{"type": "true_false", "prompt": question.prompt, "correct": "true"}])]
+        )
 
         self.assertTrue(report["ok"], report)
         self.assertEqual(Question.objects.count(), 1)
         self.assertEqual(report["results"][0]["reused_questions"], 1)
 
     def test_recap_card_links_detail_created_earlier_in_the_batch(self):
-        report = import_cards([
-            _card(title="Test de grossesse avant isotrétinoïne", card_type="detail"),
-            _card(
-                title="Délivrance isotrétinoïne : l'essentiel",
-                card_type="recap",
-                recap_points=[
-                    {"text": "Test de grossesse", "detail_card_slug": "test-de-grossesse-avant-isotretinoine"},
-                    {"text": "Carnet de suivi"},
-                ],
-            ),
-        ])
+        report = import_cards(
+            [
+                _card(title="Test de grossesse avant isotrétinoïne", card_type="detail"),
+                _card(
+                    title="Délivrance isotrétinoïne : l'essentiel",
+                    card_type="recap",
+                    recap_points=[
+                        {
+                            "text": "Test de grossesse",
+                            "detail_card_slug": "test-de-grossesse-avant-isotretinoine",
+                        },
+                        {"text": "Carnet de suivi"},
+                    ],
+                ),
+            ]
+        )
 
         self.assertTrue(report["ok"], report)
         recap = MicroArticlePage.objects.get(slug="delivrance-isotretinoine-lessentiel")
@@ -320,9 +335,7 @@ class CardImportTests(APITestCase):
         self.assertIsNone(points[1].detail_card)
 
     def test_subject_is_created_and_linked(self):
-        report = import_cards([
-            _card(subject={"name": "Délivrance isotrétinoïne", "label": "Kaliémie"})
-        ])
+        report = import_cards([_card(subject={"name": "Délivrance isotrétinoïne", "label": "Kaliémie"})])
 
         self.assertTrue(report["ok"], report)
         subject = Subject.objects.get(slug="delivrance-isotretinoine")
@@ -332,10 +345,12 @@ class CardImportTests(APITestCase):
     # -- Refus -------------------------------------------------------------
 
     def test_batch_is_all_or_nothing(self):
-        report = import_cards([
-            _card(),
-            _card(title="Fiche sans thème", categories_theme=[]),
-        ])
+        report = import_cards(
+            [
+                _card(),
+                _card(title="Fiche sans thème", categories_theme=[]),
+            ]
+        )
 
         self.assertFalse(report["ok"])
         self.assertTrue(report["results"][0]["ok"])
@@ -365,10 +380,12 @@ class CardImportTests(APITestCase):
         )
 
     def test_unknown_categories_are_deduplicated_across_the_batch(self):
-        report = import_cards([
-            _card(categories_maladies=["Insuffisance rénale chronique"]),
-            _card(title="Deuxième fiche", categories_maladies=["insuffisance-renale-chronique"]),
-        ])
+        report = import_cards(
+            [
+                _card(categories_maladies=["Insuffisance rénale chronique"]),
+                _card(title="Deuxième fiche", categories_maladies=["insuffisance-renale-chronique"]),
+            ]
+        )
 
         self.assertFalse(report["ok"])
         self.assertEqual(len(report["unknown_categories"]), 1)
@@ -477,17 +494,19 @@ class CardImportTests(APITestCase):
         self.assertEqual(subject.subject_cards.first().label, "Contrôle biologique")
 
     def test_editorial_limits_are_enforced(self):
-        report = import_cards([
-            _card(
-                key_points=["x" * 91],
-                see_more=[
-                    {"type": "detail", "value": "<p>a</p>"},
-                    {"type": "final_summary", "value": "b"},
-                    {"type": "monitoring", "value": {"what": "c", "why": "d"}},
-                    {"type": "final_summary", "value": "e"},
-                ],
-            )
-        ])
+        report = import_cards(
+            [
+                _card(
+                    key_points=["x" * 91],
+                    see_more=[
+                        {"type": "detail", "value": "<p>a</p>"},
+                        {"type": "final_summary", "value": "b"},
+                        {"type": "monitoring", "value": {"what": "c", "why": "d"}},
+                        {"type": "final_summary", "value": "e"},
+                    ],
+                )
+            ]
+        )
 
         self.assertFalse(report["ok"])
         errors = " ".join(report["results"][0]["errors"])
@@ -501,9 +520,9 @@ class CardImportTests(APITestCase):
         self.assertIn("bloc inconnu", " ".join(report["results"][0]["errors"]))
 
     def test_qcm_requires_four_answers(self):
-        report = import_cards([
-            _card(questions=[{"type": "qcm", "prompt": "Combien ?", "answers": ["a", "b"]}])
-        ])
+        report = import_cards(
+            [_card(questions=[{"type": "qcm", "prompt": "Combien ?", "answers": ["a", "b"]}])]
+        )
 
         self.assertFalse(report["ok"])
         self.assertIn("4 propositions", " ".join(report["results"][0]["errors"]))
@@ -516,9 +535,9 @@ class CardImportTests(APITestCase):
         self.assertIn("answer_express", report["results"][0]["errors"][0])
 
     def test_rich_text_is_sanitized(self):
-        report = import_cards([
-            _card(answer_express='<p onclick="x()">Contrôle <script>alert(1)</script>précoce.</p>')
-        ])
+        report = import_cards(
+            [_card(answer_express='<p onclick="x()">Contrôle <script>alert(1)</script>précoce.</p>')]
+        )
 
         self.assertTrue(report["ok"], report)
         stored = MicroArticlePage.objects.get(id=report["results"][0]["id"]).answer_express

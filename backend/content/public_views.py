@@ -151,6 +151,4 @@ class TagListView(APIView):
         limit = max(1, min(limit, 500))
         qs = qs[:limit]
 
-        return Response(
-            [{"id": t.id, "name": t.name, "slug": t.slug} for t in qs]
-        )
+        return Response([{"id": t.id, "name": t.name, "slug": t.slug} for t in qs])

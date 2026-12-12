@@ -276,8 +276,9 @@ schéma suivi ou les types générés ne sont plus synchronisés.
 ### Qualité / CI
 
 ```bash
-# Backend : lint
+# Backend : lint + formatage
 uvx ruff check .
+uvx ruff format .
 # Backend : tests (depuis backend/ — la découverte part du répertoire courant)
 cd backend && python manage.py test
 # Frontend : lint, types, tests unitaires, build

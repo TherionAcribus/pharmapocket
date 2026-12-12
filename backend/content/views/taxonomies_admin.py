@@ -47,9 +47,7 @@ class AdminTaxonomyNodeCreateView(APIView):
         if model is None:
             return Response({"detail": "Unknown taxonomy."}, status=400)
 
-        serializer = AdminTaxonomyNodeCreateSerializer(
-            data=request.data, context={"model": model}
-        )
+        serializer = AdminTaxonomyNodeCreateSerializer(data=request.data, context={"model": model})
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 

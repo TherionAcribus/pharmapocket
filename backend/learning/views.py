@@ -159,9 +159,11 @@ class ProgressUpsertView(APIView):
         now = timezone.now()
 
         with transaction.atomic():
-            existing = LessonProgress.objects.select_for_update().filter(
-                user=request.user, lesson_id=lesson_id
-            ).first()
+            existing = (
+                LessonProgress.objects.select_for_update()
+                .filter(user=request.user, lesson_id=lesson_id)
+                .first()
+            )
 
             merged = _merge_progress(existing=existing, incoming=payload, now=now)
             merged.user = request.user
@@ -214,9 +216,11 @@ class ProgressImportView(APIView):
                 if lesson is None:
                     continue
 
-                existing = LessonProgress.objects.select_for_update().filter(
-                    user=request.user, lesson_id=lesson_id
-                ).first()
+                existing = (
+                    LessonProgress.objects.select_for_update()
+                    .filter(user=request.user, lesson_id=lesson_id)
+                    .first()
+                )
 
                 before_updated_at = existing.updated_at if existing else None
                 merged = _merge_progress(existing=existing, incoming=incoming, now=now)
@@ -290,21 +294,12 @@ def _scope_candidates(user, *, scope: str | None, deck_id: int | None, deck_ids:
             raise DRFValidationError({"deck_ids": "deck_ids is required when scope=decks"})
         decks_qs = decks_qs.filter(id__in=deck_ids)
     elif scope != "all_decks":
-        raise DRFValidationError(
-            {"scope": "scope must be one of: all_decks, deck, decks, all_cards"}
-        )
+        raise DRFValidationError({"scope": "scope must be one of: all_decks, deck, decks, all_cards"})
 
     card_ids_qs = (
-        DeckCard.objects.filter(deck__in=decks_qs)
-        .values_list("microarticle_id", flat=True)
-        .distinct()
+        DeckCard.objects.filter(deck__in=decks_qs).values_list("microarticle_id", flat=True).distinct()
     )
-    return (
-        MicroArticlePage.objects.live()
-        .public()
-        .filter(id__in=card_ids_qs)
-        .select_related("cover_image")
-    )
+    return MicroArticlePage.objects.live().public().filter(id__in=card_ids_qs).select_related("cover_image")
 
 
 class SRSNextView(APIView):
@@ -362,11 +357,7 @@ class SRSNextView(APIView):
             serializer = SRSNextSerializer(payload)
             return Response(serializer.data)
 
-        unseen = (
-            candidates.exclude(srs_states__user=request.user)
-            .order_by("id")
-            .first()
-        )
+        unseen = candidates.exclude(srs_states__user=request.user).order_by("id").first()
         if unseen is not None:
             payload = {
                 "card": MicroArticleCardSerializer(unseen).data,
@@ -439,9 +430,7 @@ class SRSCountsView(APIView):
         candidate_ids_qs = candidates.values_list("id", flat=True)
         now = timezone.now()
 
-        states = CardSRSState.objects.filter(
-            user=request.user, microarticle_id__in=candidate_ids_qs
-        )
+        states = CardSRSState.objects.filter(user=request.user, microarticle_id__in=candidate_ids_qs)
         due = states.filter(due_at__lte=now).count()
         seen = states.count()
         total = candidates.count()

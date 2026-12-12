@@ -37,9 +37,7 @@ def get_client_ip(request) -> str:
 
     if proxy_count > 0:
         forwarded = [
-            part.strip()
-            for part in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")
-            if part.strip()
+            part.strip() for part in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if part.strip()
         ]
         if len(forwarded) >= proxy_count:
             candidate = forwarded[-proxy_count]

@@ -161,11 +161,13 @@ class DeckListCreateView(APIView):
             if last_card_by_deck_id:
                 deck_ids = list(last_card_by_deck_id.keys())
                 card_ids = list({cid for cid in last_card_by_deck_id.values() if cid})
-                rows = DeckCard.objects.filter(
-                    deck_id__in=deck_ids,
-                    microarticle_id__in=card_ids,
-                ).filter(microarticle_id__in=public_card_ids).values(
-                    "deck_id", "microarticle_id", "sort_order"
+                rows = (
+                    DeckCard.objects.filter(
+                        deck_id__in=deck_ids,
+                        microarticle_id__in=card_ids,
+                    )
+                    .filter(microarticle_id__in=public_card_ids)
+                    .values("deck_id", "microarticle_id", "sort_order")
                 )
                 for r in rows:
                     did = int(r["deck_id"])
@@ -249,7 +251,14 @@ class DeckListCreateView(APIView):
             name=serializer.validated_data["name"],
             sort_order=int(sort_order) + 1,
         )
-        return Response({"id": deck.id, "name": deck.name, "is_default": bool(deck.is_default), "sort_order": deck.sort_order})
+        return Response(
+            {
+                "id": deck.id,
+                "name": deck.name,
+                "is_default": bool(deck.is_default),
+                "sort_order": deck.sort_order,
+            }
+        )
 
 
 class DeckDetailView(APIView):
@@ -295,7 +304,9 @@ class DeckDetailView(APIView):
             item["notes"] = r.notes
             cards.append(item)
 
-        deck_cover_payload = image_payload(deck.cover_image) if getattr(deck, "cover_image_id", None) else None
+        deck_cover_payload = (
+            image_payload(deck.cover_image) if getattr(deck, "cover_image_id", None) else None
+        )
 
         payload = {
             "id": deck.id,
@@ -335,7 +346,14 @@ class DeckDetailView(APIView):
         for field, value in serializer.validated_data.items():
             setattr(deck, field, value)
         deck.save(update_fields=[*serializer.validated_data, "updated_at"])
-        return Response({"id": deck.id, "name": deck.name, "is_default": bool(deck.is_default), "sort_order": deck.sort_order})
+        return Response(
+            {
+                "id": deck.id,
+                "name": deck.name,
+                "is_default": bool(deck.is_default),
+                "sort_order": deck.sort_order,
+            }
+        )
 
     @extend_schema(operation_id="deck_delete", responses={204: None})
     def delete(self, request, deck_id: int):
@@ -361,7 +379,9 @@ class DeckSetDefaultView(APIView):
         if deck is None:
             return Response(status=404)
 
-        Deck.objects.filter(user=request.user, type=Deck.DeckType.USER, is_default=True).exclude(id=deck.id).update(is_default=False)
+        Deck.objects.filter(user=request.user, type=Deck.DeckType.USER, is_default=True).exclude(
+            id=deck.id
+        ).update(is_default=False)
         if not deck.is_default:
             deck.is_default = True
             deck.save(update_fields=["is_default", "updated_at"])
@@ -408,9 +428,7 @@ class DeckCardsView(APIView):
             qs = qs.order_by("-added_at")
         if search and isinstance(search, str) and search.strip():
             s = search.strip()
-            qs = qs.filter(
-                Q(microarticle__title__icontains=s) | Q(microarticle__answer_express__icontains=s)
-            )
+            qs = qs.filter(Q(microarticle__title__icontains=s) | Q(microarticle__answer_express__icontains=s))
         card_ids = list(qs.values_list("microarticle_id", flat=True))
         deck_counts_by_card_id = {}
         if request.user.is_authenticated and card_ids:
@@ -491,10 +509,7 @@ class DeckCardsBulkAddView(APIView):
             return Response({"added": 0, "already_present": 0})
 
         public_ids = set(
-            MicroArticlePage.objects.live()
-            .public()
-            .filter(id__in=micro_ids)
-            .values_list("id", flat=True)
+            MicroArticlePage.objects.live().public().filter(id__in=micro_ids).values_list("id", flat=True)
         )
         if len(public_ids) != len(micro_ids):
             raise DRFValidationError({"card_ids": ["Contains an unknown or unavailable card"]})
@@ -612,9 +627,7 @@ class OfficialDeckStartView(APIView):
             deck_id=deck.id,
             microarticle_id__in=MicroArticlePage.objects.live().public().values_list("id", flat=True),
         ).count()
-        return Response(
-            {"deck_id": deck.id, **build_progress_payload(obj, deck.id, cards_count)}
-        )
+        return Response({"deck_id": deck.id, **build_progress_payload(obj, deck.id, cards_count)})
 
 
 class OfficialDeckProgressView(APIView):
@@ -660,10 +673,14 @@ class OfficialDeckProgressView(APIView):
             update_fields.append("last_card")
 
         if obj.last_card_id is not None and cards_seen_count is None:
-            pos = DeckCard.objects.filter(
-                deck_id=deck.id,
-                microarticle_id=obj.last_card_id,
-            ).values_list("sort_order", flat=True).first()
+            pos = (
+                DeckCard.objects.filter(
+                    deck_id=deck.id,
+                    microarticle_id=obj.last_card_id,
+                )
+                .values_list("sort_order", flat=True)
+                .first()
+            )
             if pos is not None:
                 next_seen = max(int(obj.cards_seen_count or 0), int(pos) + 1)
                 if next_seen != obj.cards_seen_count:
@@ -686,9 +703,7 @@ class OfficialDeckProgressView(APIView):
             microarticle_id__in=MicroArticlePage.objects.live().public().values_list("id", flat=True),
         ).count()
 
-        return Response(
-            {"deck_id": deck.id, **build_progress_payload(obj, deck.id, cards_count)}
-        )
+        return Response({"deck_id": deck.id, **build_progress_payload(obj, deck.id, cards_count)})
 
 
 class DeckCardDetailView(APIView):
@@ -711,7 +726,9 @@ class CardDecksView(APIView):
         if not MicroArticlePage.objects.live().public().filter(id=card_id).exists():
             return Response(status=404)
         _get_or_create_default_deck(request.user)
-        decks = list(Deck.objects.filter(user=request.user, type=Deck.DeckType.USER).order_by("sort_order", "id"))
+        decks = list(
+            Deck.objects.filter(user=request.user, type=Deck.DeckType.USER).order_by("sort_order", "id")
+        )
         member_deck_ids = set(
             DeckCard.objects.filter(deck__user=request.user, microarticle_id=card_id).values_list(
                 "deck_id", flat=True

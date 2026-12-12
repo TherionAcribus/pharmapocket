@@ -163,9 +163,7 @@ def _subject_context_for_card(
     """
     links = list(
         SubjectCard.objects.filter(
-            subject_id=Subquery(
-                SubjectCard.objects.filter(microarticle=page).values("subject_id")[:1]
-            )
+            subject_id=Subquery(SubjectCard.objects.filter(microarticle=page).values("subject_id")[:1])
         )
         .select_related("subject", "microarticle")
         .order_by("sort_order", "id")

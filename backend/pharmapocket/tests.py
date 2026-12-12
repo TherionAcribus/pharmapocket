@@ -54,9 +54,7 @@ class SettingsHardeningTests(SimpleTestCase):
 
     def test_forwarded_headers_follow_proxy_switch(self):
         self.assertEqual(settings.USE_X_FORWARDED_HOST, settings.BEHIND_PROXY)
-        expected_ssl_header = (
-            ("HTTP_X_FORWARDED_PROTO", "https") if settings.BEHIND_PROXY else None
-        )
+        expected_ssl_header = ("HTTP_X_FORWARDED_PROTO", "https") if settings.BEHIND_PROXY else None
         self.assertEqual(settings.SECURE_PROXY_SSL_HEADER, expected_ssl_header)
 
     def test_logging_uses_console_and_environment_level(self):
@@ -188,9 +186,7 @@ class ThrottlingTests(TestCase):
 
     @override_settings(TRUSTED_PROXY_COUNT=1)
     def test_forged_forwarded_header_does_not_reset_the_allauth_bucket(self):
-        statuses = [
-            self._failed_login(forwarded=f"10.0.0.{i}, 198.51.100.7").status_code for i in range(12)
-        ]
+        statuses = [self._failed_login(forwarded=f"10.0.0.{i}, 198.51.100.7").status_code for i in range(12)]
         self.assertIn(429, statuses)
 
     def _failed_login(self, *, forwarded: str | None = None):

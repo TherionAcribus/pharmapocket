@@ -39,9 +39,7 @@ class PseudoAuthenticationBackendTests(TestCase):
         """Un identifiant contenant "@" ne peut pas etre un pseudo : pas de hachage."""
         User = get_user_model()
         with patch.object(User, "set_password") as set_password:
-            self.assertIsNone(
-                self.backend.authenticate(None, username="u1@example.com", password="pw")
-            )
+            self.assertIsNone(self.backend.authenticate(None, username="u1@example.com", password="pw"))
         set_password.assert_not_called()
 
     def test_missing_credentials_return_none(self):
@@ -60,9 +58,7 @@ class PseudoAuthenticationBackendTests(TestCase):
         self.user.is_active = False
         self.user.save(update_fields=["is_active"])
         self.addCleanup(lambda: get_user_model().objects.filter(pk=self.user.pk).update(is_active=True))
-        with patch.object(
-            get_user_model(), "check_password", return_value=False
-        ) as check_password:
+        with patch.object(get_user_model(), "check_password", return_value=False) as check_password:
             self.assertIsNone(self.backend.authenticate(None, username="Zoe", password="pw"))
         check_password.assert_called_once_with("pw")
 
@@ -84,9 +80,7 @@ class AuthenticationBackendChainTests(TestCase):
         self.assertEqual(authenticate(None, username="alice", password="pw"), self.user)
 
     def test_authenticates_by_email(self):
-        self.assertEqual(
-            authenticate(None, username="alice@example.com", password="pw"), self.user
-        )
+        self.assertEqual(authenticate(None, username="alice@example.com", password="pw"), self.user)
 
     def test_authenticates_by_pseudo(self):
         self.assertEqual(authenticate(None, username="zoe", password="pw"), self.user)

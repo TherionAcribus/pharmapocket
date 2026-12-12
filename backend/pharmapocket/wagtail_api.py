@@ -8,6 +8,7 @@ try:
     from wagtail.images.api.v2.views import ImagesAPIViewSet
 except ImportError:  # fallback compat
     from wagtail.api.v2.views import PagesAPIViewSet
+
     ImagesAPIViewSet = None
     DocumentsAPIViewSet = None
 
@@ -19,11 +20,13 @@ class PublicPagesAPIViewSet(PagesAPIViewSet):
 api_router = WagtailAPIRouter("wagtailapi")
 api_router.register_endpoint("pages", PublicPagesAPIViewSet)
 if ImagesAPIViewSet:
+
     class PublicImagesAPIViewSet(ImagesAPIViewSet):
         permission_classes = [AllowAny]
 
     api_router.register_endpoint("images", PublicImagesAPIViewSet)
 if DocumentsAPIViewSet:
+
     class PublicDocumentsAPIViewSet(DocumentsAPIViewSet):
         permission_classes = [AllowAny]
 

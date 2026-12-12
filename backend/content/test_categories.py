@@ -31,9 +31,7 @@ class CategoryTreeCreationTests(TestCase):
         self.assertTrue(root_form.is_valid(), root_form.errors)
         root = root_form.save()
 
-        child_form = form_class(
-            data={"name": "Bêtabloquants", "slug": "", "parent": root.pk}
-        )
+        child_form = form_class(data={"name": "Bêtabloquants", "slug": "", "parent": root.pk})
         self.assertTrue(child_form.is_valid(), child_form.errors)
         child = child_form.save()
 

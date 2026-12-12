@@ -108,8 +108,7 @@ class ThumbOverridesPublicView(APIView):
         response = Response(items)
         response["ETag"] = etag
         response["Cache-Control"] = (
-            f"public, max-age={_PUBLIC_MAX_AGE}, "
-            f"stale-while-revalidate={_PUBLIC_STALE_WHILE_REVALIDATE}"
+            f"public, max-age={_PUBLIC_MAX_AGE}, stale-while-revalidate={_PUBLIC_STALE_WHILE_REVALIDATE}"
         )
         patch_vary_headers(response, ("Accept",))
 

@@ -473,9 +473,5 @@ class SourceSearchView(ListAPIView):
         qs = Source.objects.all().order_by("name")
         q = self.request.query_params.get("q")
         if q:
-            qs = qs.filter(
-                Q(name__icontains=q)
-                | Q(publisher__icontains=q)
-                | Q(author__icontains=q)
-            )
+            qs = qs.filter(Q(name__icontains=q) | Q(publisher__icontains=q) | Q(author__icontains=q))
         return qs
