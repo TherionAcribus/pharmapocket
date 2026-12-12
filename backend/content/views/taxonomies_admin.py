@@ -10,8 +10,8 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from ..models import taxonomy_model
 from ..permissions import IsStaff
-from ..public_views import _taxonomy_model
 from ..serializers.inputs import AdminTaxonomyNodeCreateSerializer
 from ..serializers.responses import AdminTaxonomyNodeSerializer
 
@@ -43,7 +43,7 @@ class AdminTaxonomyNodeCreateView(APIView):
         responses={201: AdminTaxonomyNodeSerializer},
     )
     def post(self, request, taxonomy: str):
-        model = _taxonomy_model(taxonomy)
+        model, _relation_name = taxonomy_model(taxonomy)
         if model is None:
             return Response({"detail": "Unknown taxonomy."}, status=400)
 

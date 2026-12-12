@@ -14,16 +14,13 @@ from wagtail.images import get_image_model
 from ..html import sanitize_rich_text
 from ..models import (
     CardType,
-    CategoryMaladies,
-    CategoryMedicament,
-    CategoryPharmacologie,
-    CategoryTheme,
     Deck,
     DeckCard,
     MicroArticlePage,
     Source,
     Subject,
     SubjectCard,
+    taxonomy_model,
 )
 from ..serializers import image_payload
 
@@ -175,20 +172,8 @@ def _subject_context_for_card(
     return links[0].subject, detail_cards, recap_card
 
 
-def _taxonomy_model(taxonomy: str):
-    if taxonomy == "theme":
-        return CategoryTheme, "categories_theme"
-    if taxonomy == "maladies":
-        return CategoryMaladies, "categories_maladies"
-    if taxonomy == "medicament":
-        return CategoryMedicament, "categories_medicament"
-    if taxonomy == "pharmacologie":
-        return CategoryPharmacologie, "categories_pharmacologie"
-    return None, None
-
-
 def _apply_tree_filter(qs, *, taxonomy: str, node_id: int, scope: str):
-    model, rel = _taxonomy_model(taxonomy)
+    model, rel = taxonomy_model(taxonomy)
     if model is None:
         return qs, False
 

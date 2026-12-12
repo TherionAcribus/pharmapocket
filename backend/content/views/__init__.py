@@ -29,24 +29,6 @@ from .feed import (
     SourceSearchSerializer,
     SourceSearchView,
 )
-
-# Helpers internes : réexportés pour compatibilité avec l'ancien module plat,
-# volontairement absents de `__all__` (importer depuis `.helpers` désormais).
-from .helpers import (  # noqa: F401
-    _apply_tree_filter,
-    _get_default_deck,
-    _get_or_create_default_deck,
-    _is_card_in_default_deck,
-    _parse_int,
-    _reference_payload,
-    _sanitize_stream_value,
-    _stream_items,
-    _subject_card_summary,
-    _subject_cards_payload,
-    _subject_context_for_card,
-    _subject_payload,
-    _taxonomy_model,
-)
 from .packs_admin import (
     AdminImageUploadView,
     AdminMicroArticleSearchView,

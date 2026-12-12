@@ -10,24 +10,12 @@ from rest_framework.views import APIView
 from taggit.models import Tag
 
 from .domains import resolved_domain_map
-from .models import CategoryMaladies, CategoryMedicament, CategoryPharmacologie, CategoryTheme
+from .models import taxonomy_model
 from .serializers import (
     TagPayloadSerializer,
     TaxonomyResolveResponseSerializer,
     TaxonomyTreeResponseSerializer,
 )
-
-
-def _taxonomy_model(taxonomy: str):
-    if taxonomy in ("theme", "classes"):
-        return CategoryTheme
-    if taxonomy == "maladies":
-        return CategoryMaladies
-    if taxonomy == "medicament":
-        return CategoryMedicament
-    if taxonomy == "pharmacologie":
-        return CategoryPharmacologie
-    return None
 
 
 class TaxonomyTreeView(APIView):
@@ -38,7 +26,7 @@ class TaxonomyTreeView(APIView):
         responses=TaxonomyTreeResponseSerializer,
     )
     def get(self, request, taxonomy: str):
-        model = _taxonomy_model(taxonomy)
+        model, _relation_name = taxonomy_model(taxonomy)
         if model is None:
             return Response({"detail": "Unknown taxonomy."}, status=400)
 
@@ -85,7 +73,7 @@ class TaxonomyResolveView(APIView):
         responses=TaxonomyResolveResponseSerializer,
     )
     def get(self, request, taxonomy: str):
-        model = _taxonomy_model(taxonomy)
+        model, _relation_name = taxonomy_model(taxonomy)
         if model is None:
             return Response({"detail": "Unknown taxonomy."}, status=400)
 

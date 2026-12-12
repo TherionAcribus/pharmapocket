@@ -1,144 +1,30 @@
 from anyascii import anyascii
-from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import (
-    MaxValueValidator,
-    MinValueValidator,
-    RegexValidator,
-)
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Q
 from django.utils.text import slugify
 from modelcluster.contrib.taggit import ClusterTaggableManager
 from modelcluster.fields import ParentalKey, ParentalManyToManyField
-from modelcluster.models import ClusterableModel
 from rest_framework import serializers
 from taggit.models import TaggedItemBase
-from treebeard.mp_tree import MP_Node
 from wagtail import blocks
 from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel, PageChooserPanel
 from wagtail.api import APIField
 from wagtail.fields import RichTextField, StreamField
 from wagtail.images import get_image_model_string
-from wagtail.images.models import AbstractImage, AbstractRendition, Image
 from wagtail.models import Orderable, Page
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.widgets import AdminSnippetChooser
 
-from .blocks import (
+from ..blocks import (
     ImageWithCaptionBlock,
     LandingCardBlock,
     LandingStepBlock,
     Mechanism3StepsBlock,
     ReferenceBlock,
 )
-from .forms import CategoryNodeForm
-from .serializers import MicroArticleCardField
-
-# Doublon volontaire de `HexColorField` (couche API) : le serializer ne protège que
-# les écritures passant par `/api/thumb-overrides`, alors qu'une édition depuis
-# l'admin Django/Wagtail, un `loaddata` ou un shell écrit directement en base. La
-# grammaire acceptée est la même que côté API (`#RGB`, `#RRGGBB`, `#RRGGBBAA`), à
-# ceci près que les espaces autour ne sont pas tolérés : le serializer les retire
-# avant l'enregistrement, donc une valeur stockée n'en comporte jamais.
-validate_hex_color = RegexValidator(
-    regex=r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
-    message="Couleur hexadécimale attendue (ex: #6D5BD0).",
-)
-
-
-class PathologyThumbOverride(models.Model):
-    class Pattern(models.TextChoices):
-        WAVES = "waves", "waves"
-        CHEVRONS = "chevrons", "chevrons"
-        DOTS = "dots", "dots"
-        VLINES = "vlines", "vlines"
-        DIAGONALS = "diagonals", "diagonals"
-        GRID = "grid", "grid"
-        CROSSHATCH = "crosshatch", "crosshatch"
-        RINGS = "rings", "rings"
-        PLUSES = "pluses", "pluses"
-        TRIANGLES = "triangles", "triangles"
-
-    pathology_slug = models.SlugField(max_length=140, unique=True)
-    bg = models.CharField(max_length=20, validators=[validate_hex_color])
-    accent = models.CharField(max_length=20, validators=[validate_hex_color])
-    pattern = models.CharField(max_length=20, choices=Pattern.choices)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name = "Override vignette pathologie"
-        verbose_name_plural = "Overrides vignettes pathologies"
-
-    def __str__(self) -> str:
-        return self.pathology_slug
-
-
-@register_snippet
-class ImageLicense(models.Model):
-    name = models.CharField(max_length=120, unique=True)
-    url = models.URLField(blank=True)
-    code = models.CharField(
-        max_length=50,
-        blank=True,
-        help_text="Facultatif (ex: CC-BY-4.0). Sert pour l'auto-complétion / filtres.",
-    )
-
-    panels = [
-        FieldPanel("name"),
-        FieldPanel("url"),
-        FieldPanel("code"),
-    ]
-
-    class Meta:
-        verbose_name = "Licence d'image"
-        verbose_name_plural = "Licences d'image"
-
-    def __str__(self) -> str:
-        return self.name
-
-
-class CustomImage(AbstractImage):
-    credit_author = models.CharField(max_length=200, blank=True)
-    credit_source = models.CharField(max_length=200, blank=True)
-    credit_source_url = models.URLField(blank=True)
-    credit_license = models.CharField(max_length=120, blank=True)
-    credit_license_url = models.URLField(blank=True)
-    license = models.ForeignKey(
-        "content.ImageLicense",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="images",
-        help_text="Choisir une licence préremplie (prioritaire sur le champ texte ci-dessus).",
-    )
-
-    admin_form_fields = Image.admin_form_fields + (
-        "credit_author",
-        "credit_source",
-        "credit_source_url",
-        "credit_license",
-        "credit_license_url",
-        "license",
-    )
-
-    def credit_text(self) -> str:
-        license_label = self.license.name if self.license_id else self.credit_license
-        parts = [p for p in [self.credit_author, self.credit_source, license_label] if p]
-        return " · ".join(parts)
-
-
-class CustomRendition(AbstractRendition):
-    image = models.ForeignKey(
-        "content.CustomImage",
-        on_delete=models.CASCADE,
-        related_name="renditions",
-    )
-
-    class Meta:
-        unique_together = (("image", "filter_spec", "focal_point_key"),)
+from ..serializers import MicroArticleCardField
 
 
 @register_snippet
@@ -358,107 +244,69 @@ class Source(index.Indexed, models.Model):
         return " — ".join([p for p in [prefix, self.name] if p])
 
 
-class BaseCategory(index.Indexed, MP_Node):
-    name = models.CharField(max_length=120, unique=True)
-    slug = models.SlugField(max_length=140, unique=True, blank=True)
-
-    node_order_by = ["name"]
-
-    search_fields = [
-        index.SearchField("name"),
-        index.SearchField("slug"),
-    ]
-
-    class Meta:
-        abstract = True
-
-    base_form_class = CategoryNodeForm
-
-    panels = [
-        FieldPanel("name"),
-        FieldPanel("slug"),
-        FieldPanel("parent"),
-    ]
-
-    def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(self.name)
-
-        # treebeard must allocate path/depth through add_root() or add_child().
-        # The Wagtail snippet form does this from its explicit parent field;
-        # programmatic creation must use the same treebeard APIs.
-        if self._state.adding and not self.path:
-            raise ValueError(
-                f"New {type(self).__name__} nodes must be created with add_root() or parent.add_child()"
-            )
-
-        return super().save(*args, **kwargs)
-
-    def __str__(self) -> str:
-        return self.name
+class CardType(models.TextChoices):
+    STANDARD = "standard", "Standard"
+    RECAP = "recap", "Récap"
+    DETAIL = "detail", "Détail"
 
 
-@register_snippet
-class CategoryTheme(BaseCategory):
-    class Meta:
-        verbose_name_plural = "Catégories"
-
-
-@register_snippet
-class CategoryMaladies(BaseCategory):
-    class Domain(models.TextChoices):
-        """Grand domaine thérapeutique, qui pilote la palette des vignettes.
-
-        Laisser vide sur un nœud pour hériter du domaine de son ancêtre le plus
-        proche qui en porte un : en pratique on renseigne les racines de l'arbre
-        et les pathologies filles suivent. Voir content.domains.
-        """
-
-        INFECTIO = "infectio", "Infectiologie"
-        CARDIO = "cardio", "Cardiologie / vasculaire"
-        ENDOCRINO = "endocrino", "Endocrinologie / métabolisme"
-        NEURO = "neuro", "Neurologie / psychiatrie"
-        PNEUMO = "pneumo", "Pneumologie / ORL"
-        GASTRO = "gastro", "Gastro-entérologie / hépatologie"
-        DERMATO = "dermato", "Dermatologie"
-        RHUMATO = "rhumato", "Rhumatologie / douleur"
-        UROGYNECO = "urogyneco", "Urologie / gynécologie"
-        ONCO = "onco", "Oncologie / hématologie"
-        OPHTALMO = "ophtalmo", "Ophtalmologie / stomatologie"
-        OTHER = "other", "Autre"
-
-    domain = models.CharField(
-        max_length=20,
-        choices=Domain.choices,
-        blank=True,
-        default="",
-        verbose_name="Domaine",
-        help_text=(
-            "Pilote la couleur et le motif de la vignette générée. Laisser vide pour hériter du parent."
-        ),
+class MicroArticlePageTag(TaggedItemBase):
+    content_object = ParentalKey(
+        "content.MicroArticlePage",
+        related_name="tagged_items",
+        on_delete=models.CASCADE,
     )
 
-    panels = BaseCategory.panels + [FieldPanel("domain")]
 
-    class Meta:
-        verbose_name_plural = "Catégories maladies"
+class MicroArticleQuestion(Orderable):
+    page = ParentalKey(
+        "content.MicroArticlePage",
+        related_name="microarticle_questions",
+        on_delete=models.CASCADE,
+    )
+    question = models.ForeignKey(
+        "content.Question",
+        on_delete=models.CASCADE,
+        related_name="linked_microarticles",
+    )
 
-    def __str__(self) -> str:
-        return self.name
+    panels = [
+        FieldPanel("question", widget=AdminSnippetChooser(Question)),
+    ]
 
 
-@register_snippet
-class CategoryMedicament(BaseCategory):
-    class Meta:
-        verbose_name_plural = "Catégories médicaments"
-        verbose_name = "Catégorie médicament"
+class RecapPoint(Orderable):
+    """Point d'une fiche récap, avec lien optionnel vers une fiche détail."""
 
+    recap_card = ParentalKey(
+        "content.MicroArticlePage",
+        on_delete=models.CASCADE,
+        related_name="recap_points",
+    )
+    text = models.CharField(
+        max_length=200,
+        help_text="Texte du point (ex: 'utilisation d'une contraception').",
+    )
+    detail_card = models.ForeignKey(
+        "content.MicroArticlePage",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recap_point_links",
+        help_text="Fiche détail associée (optionnel).",
+    )
 
-@register_snippet
-class CategoryPharmacologie(BaseCategory):
-    class Meta:
-        verbose_name_plural = "Catégories pharmacologie"
-        verbose_name = "Catégorie pharmacologie"
+    panels = [
+        FieldPanel("text"),
+        PageChooserPanel("detail_card", ["content.MicroArticlePage"]),
+    ]
+
+    class Meta(Orderable.Meta):
+        verbose_name = "Point récap"
+        verbose_name_plural = "Points récap"
+
+    def __str__(self):
+        return self.text[:50]
 
 
 class MicroArticleIndexPage(Page):
@@ -553,71 +401,6 @@ class LandingPage(Page):
 
     parent_page_types = ["wagtailcore.Page"]
     subpage_types: list[str] = []
-
-
-class CardType(models.TextChoices):
-    STANDARD = "standard", "Standard"
-    RECAP = "recap", "Récap"
-    DETAIL = "detail", "Détail"
-
-
-class MicroArticlePageTag(TaggedItemBase):
-    content_object = ParentalKey(
-        "content.MicroArticlePage",
-        related_name="tagged_items",
-        on_delete=models.CASCADE,
-    )
-
-
-class MicroArticleQuestion(Orderable):
-    page = ParentalKey(
-        "content.MicroArticlePage",
-        related_name="microarticle_questions",
-        on_delete=models.CASCADE,
-    )
-    question = models.ForeignKey(
-        "content.Question",
-        on_delete=models.CASCADE,
-        related_name="linked_microarticles",
-    )
-
-    panels = [
-        FieldPanel("question", widget=AdminSnippetChooser(Question)),
-    ]
-
-
-class RecapPoint(Orderable):
-    """Point d'une fiche récap, avec lien optionnel vers une fiche détail."""
-
-    recap_card = ParentalKey(
-        "content.MicroArticlePage",
-        on_delete=models.CASCADE,
-        related_name="recap_points",
-    )
-    text = models.CharField(
-        max_length=200,
-        help_text="Texte du point (ex: 'utilisation d'une contraception').",
-    )
-    detail_card = models.ForeignKey(
-        "content.MicroArticlePage",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="recap_point_links",
-        help_text="Fiche détail associée (optionnel).",
-    )
-
-    panels = [
-        FieldPanel("text"),
-        PageChooserPanel("detail_card", ["content.MicroArticlePage"]),
-    ]
-
-    class Meta(Orderable.Meta):
-        verbose_name = "Point récap"
-        verbose_name_plural = "Points récap"
-
-    def __str__(self):
-        return self.text[:50]
 
 
 class MicroArticlePage(Page):
@@ -903,420 +686,3 @@ class MicroArticlePage(Page):
         if base_slug:
             self.slug = slugify(base_slug)
         return super().save(*args, **kwargs)
-
-
-class Deck(ClusterableModel):
-    class DeckType(models.TextChoices):
-        USER = "user", "User"
-        OFFICIAL = "official", "Official"
-
-    class Difficulty(models.TextChoices):
-        BEGINNER = "beginner", "Beginner"
-        INTERMEDIATE = "intermediate", "Intermediate"
-        ADVANCED = "advanced", "Advanced"
-
-    class Status(models.TextChoices):
-        DRAFT = "draft", "Draft"
-        PUBLISHED = "published", "Published"
-        ARCHIVED = "archived", "Archived"
-
-    type = models.CharField(max_length=16, choices=DeckType.choices, default=DeckType.USER)
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="decks",
-        null=True,
-        blank=True,
-    )
-    name = models.CharField(max_length=60)
-    description = models.TextField(blank=True, default="")
-    cover_image = models.ForeignKey(
-        get_image_model_string(),
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="deck_covers",
-        verbose_name="Illustration",
-    )
-    difficulty = models.CharField(max_length=16, choices=Difficulty.choices, blank=True, default="")
-    estimated_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PUBLISHED)
-    is_default = models.BooleanField(default=False)
-    sort_order = models.IntegerField(default=0)
-    source_pack = models.ForeignKey(
-        "content.Deck",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="copied_user_decks",
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    panels = [
-        MultiFieldPanel(
-            [
-                FieldPanel("type"),
-                FieldPanel("status"),
-                FieldPanel("user"),
-                FieldPanel("name"),
-            ],
-            heading="Identité",
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("description"),
-                FieldPanel("cover_image"),
-                FieldPanel("difficulty"),
-                FieldPanel("estimated_minutes"),
-            ],
-            heading="Métadonnées",
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("is_default"),
-                FieldPanel("sort_order"),
-                FieldPanel("source_pack"),
-            ],
-            heading="Affichage",
-        ),
-        MultiFieldPanel(
-            [
-                InlinePanel("deck_subjects", label="Sujets"),
-            ],
-            heading="Sujets",
-        ),
-        MultiFieldPanel(
-            [
-                InlinePanel("deck_cards", label="Cartes"),
-            ],
-            heading="Cartes",
-        ),
-    ]
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["user", "name"],
-                name="uniq_deck_user_name",
-            ),
-            models.UniqueConstraint(
-                fields=["user"],
-                condition=Q(is_default=True, type="user"),
-                name="uniq_deck_default_per_user",
-            ),
-        ]
-        indexes = [
-            models.Index(fields=["user", "sort_order"]),
-        ]
-
-    def clean(self):
-        super().clean()
-
-        if self.type == self.DeckType.OFFICIAL:
-            if self.user_id is not None:
-                raise ValidationError({"user": "Official decks must not have an owner."})
-            if self.is_default:
-                raise ValidationError({"is_default": "Official decks cannot be default."})
-            if self.source_pack_id is not None:
-                raise ValidationError({"source_pack": "Official decks cannot have a source pack."})
-            return
-
-        if self.type == self.DeckType.USER:
-            if self.user_id is None:
-                raise ValidationError({"user": "User decks must have an owner."})
-            if self.source_pack_id is not None:
-                src = Deck.objects.filter(id=self.source_pack_id).only("id", "type").first()
-                if src is None or src.type != Deck.DeckType.OFFICIAL:
-                    raise ValidationError({"source_pack": "source_pack must reference an official deck."})
-            return
-
-    def __str__(self) -> str:
-        return f"{self.name} ({self.type}:{self.user_id})"
-
-
-class PackManager(models.Manager):
-    def get_queryset(self):
-        return super().get_queryset().filter(type="official")
-
-
-@register_snippet
-class Pack(Deck):
-    objects = PackManager()
-
-    panels = [
-        MultiFieldPanel(
-            [
-                FieldPanel("status"),
-                FieldPanel("name"),
-            ],
-            heading="Identité",
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("description"),
-                FieldPanel("cover_image"),
-                FieldPanel("difficulty"),
-                FieldPanel("estimated_minutes"),
-            ],
-            heading="Métadonnées",
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("sort_order"),
-            ],
-            heading="Affichage",
-        ),
-        MultiFieldPanel(
-            [
-                InlinePanel("deck_subjects", label="Sujets"),
-            ],
-            heading="Sujets",
-        ),
-        MultiFieldPanel(
-            [
-                InlinePanel("deck_cards", label="Cartes"),
-            ],
-            heading="Cartes",
-        ),
-    ]
-
-    class Meta:
-        proxy = True
-        verbose_name = "Pack"
-        verbose_name_plural = "Packs"
-
-    def save(self, *args, **kwargs):
-        self.type = self.DeckType.OFFICIAL
-        self.user_id = None
-        self.is_default = False
-        return super().save(*args, **kwargs)
-
-
-class DeckCard(Orderable):
-    deck = ParentalKey(
-        "content.Deck",
-        on_delete=models.CASCADE,
-        related_name="deck_cards",
-    )
-    microarticle = models.ForeignKey(
-        "content.MicroArticlePage",
-        on_delete=models.CASCADE,
-        related_name="deck_links",
-    )
-    is_optional = models.BooleanField(default=False)
-    notes = models.TextField(blank=True, default="")
-    added_at = models.DateTimeField(auto_now_add=True)
-
-    panels = [
-        PageChooserPanel("microarticle", page_type="content.MicroArticlePage"),
-        FieldPanel("is_optional"),
-        FieldPanel("notes"),
-    ]
-
-    class Meta:
-        ordering = ["sort_order", "id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["deck", "microarticle"],
-                name="uniq_deck_card",
-            )
-        ]
-        indexes = [
-            models.Index(fields=["deck", "added_at"]),
-            models.Index(fields=["deck", "sort_order"], name="content_dec_deck_id_sort_idx"),
-            models.Index(fields=["microarticle"]),
-        ]
-
-
-class UserDeckProgress(models.Model):
-    class ProgressMode(models.TextChoices):
-        ORDERED = "ordered", "Ordered"
-        SHUFFLE = "shuffle", "Shuffle"
-        DUE_ONLY = "due_only", "Due only"
-
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="deck_progress",
-    )
-    deck = models.ForeignKey(
-        "content.Deck",
-        on_delete=models.CASCADE,
-        related_name="user_progress",
-    )
-    started_at = models.DateTimeField(auto_now_add=True)
-    last_seen_at = models.DateTimeField(null=True, blank=True)
-    cards_seen_count = models.PositiveIntegerField(default=0)
-    cards_done_count = models.PositiveIntegerField(default=0)
-    mode_last = models.CharField(
-        max_length=16,
-        choices=ProgressMode.choices,
-        default=ProgressMode.ORDERED,
-    )
-    last_card = models.ForeignKey(
-        "content.MicroArticlePage",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="last_seen_in_deck_progress",
-    )
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["user", "deck"],
-                name="uniq_user_deck_progress",
-            )
-        ]
-        indexes = [
-            models.Index(fields=["user", "deck"]),
-            models.Index(fields=["user", "last_seen_at"]),
-        ]
-
-
-@register_snippet
-class Subject(index.Indexed, ClusterableModel):
-    """
-    Sujet/dossier intermédiaire entre Pack et Cards.
-    Regroupe 0..1 fiche récap + N fiches détails.
-    Peut être rattaché à plusieurs Packs.
-    """
-
-    name = models.CharField(max_length=120)
-    slug = models.SlugField(max_length=140, unique=True, blank=True)
-    description = models.TextField(blank=True, default="")
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    search_fields = [
-        index.SearchField("name"),
-        index.SearchField("slug"),
-        index.SearchField("description"),
-        index.AutocompleteField("name"),
-    ]
-
-    panels = [
-        FieldPanel("name"),
-        FieldPanel("slug"),
-        FieldPanel("description"),
-        InlinePanel("subject_cards", label="Cartes du sujet"),
-    ]
-
-    class Meta:
-        ordering = ["name"]
-        verbose_name = "Sujet"
-        verbose_name_plural = "Sujets"
-
-    def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(self.name)
-        return super().save(*args, **kwargs)
-
-    def __str__(self) -> str:
-        return self.name
-
-    def get_recap_card(self):
-        """Retourne la carte récap si elle existe, sinon None."""
-        link = (
-            self.subject_cards.filter(microarticle__card_type=CardType.RECAP)
-            .select_related("microarticle")
-            .first()
-        )
-        return link.microarticle if link else None
-
-    def get_detail_cards(self):
-        """Retourne les cartes détails ordonnées."""
-        return [
-            sc.microarticle
-            for sc in self.subject_cards.filter(microarticle__card_type=CardType.DETAIL)
-            .select_related("microarticle")
-            .order_by("sort_order")
-        ]
-
-    def get_all_cards(self):
-        """Retourne toutes les cartes du sujet ordonnées."""
-        return [
-            sc.microarticle for sc in self.subject_cards.select_related("microarticle").order_by("sort_order")
-        ]
-
-
-class SubjectCard(Orderable):
-    """
-    Relation Subject ↔ MicroArticlePage avec ordre et label.
-    """
-
-    subject = ParentalKey(
-        "content.Subject",
-        on_delete=models.CASCADE,
-        related_name="subject_cards",
-    )
-    microarticle = models.ForeignKey(
-        "content.MicroArticlePage",
-        on_delete=models.CASCADE,
-        related_name="subject_links",
-    )
-    label = models.CharField(
-        max_length=120,
-        blank=True,
-        default="",
-        help_text="Nom court du point (affiché dans la liste récap).",
-    )
-
-    panels = [
-        PageChooserPanel("microarticle", page_type="content.MicroArticlePage"),
-        FieldPanel("label"),
-    ]
-
-    class Meta:
-        ordering = ["sort_order", "id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["subject", "microarticle"],
-                name="uniq_subject_card",
-            )
-        ]
-        indexes = [
-            models.Index(fields=["subject", "sort_order"]),
-            models.Index(fields=["microarticle"]),
-        ]
-
-    def __str__(self) -> str:
-        return f"{self.subject.name} → {self.microarticle.title}"
-
-
-class DeckSubject(Orderable):
-    """
-    Relation Deck/Pack ↔ Subject (many-to-many avec ordre).
-    """
-
-    deck = ParentalKey(
-        "content.Deck",
-        on_delete=models.CASCADE,
-        related_name="deck_subjects",
-    )
-    subject = models.ForeignKey(
-        "content.Subject",
-        on_delete=models.CASCADE,
-        related_name="deck_links",
-    )
-
-    panels = [
-        FieldPanel("subject"),
-    ]
-
-    class Meta:
-        ordering = ["sort_order", "id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["deck", "subject"],
-                name="uniq_deck_subject",
-            )
-        ]
-        indexes = [
-            models.Index(fields=["deck", "sort_order"]),
-            models.Index(fields=["subject"]),
-        ]
-
-    def __str__(self) -> str:
-        return f"{self.deck.name} → {self.subject.name}"
