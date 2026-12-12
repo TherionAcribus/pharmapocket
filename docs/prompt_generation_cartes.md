@@ -58,6 +58,28 @@ rapport liste, carte par carte, ce qu'il faut corriger. Les fiches sont créées
   `--- REMARQUES ---`, hors JSON. La page d'import extrait le tableau JSON même
   quand ces remarques suivent, ou quand la réponse est encadrée par des ```.
 
+**Questions**
+
+- 0 à 3 par fiche, sur le point *décisif* — celui dont l'erreur au comptoir
+  aurait des conséquences. Mieux vaut une excellente question que trois
+  artificielles ; zéro question vaut mieux qu'une question anecdotique.
+- Une question évalue **une seule** compétence et se comprend seule ; la bonne
+  réponse est justifiée par la source ; pas de double négation ni de formulation
+  ambiguë.
+- QCM : 4 propositions **distinctes** et de longueur comparable, distracteurs
+  plausibles (de vraies confusions de comptoir, pas des réponses absurdes), une
+  seule réponse incontestablement correcte, jamais de « toutes/aucune des
+  réponses », et la bonne réponse ne doit pas se reconnaître à sa formulation
+  (plus longue ou plus prudente que les autres).
+- Vrai/faux : une seule affirmation, jamais partiellement vraie, pas de piège
+  artificiel bâti sur « toujours » ou « jamais ».
+- `explanation` est toujours renseignée : elle explique **pourquoi** la réponse
+  est correcte et nomme le piège principal — elle ne répète pas la réponse.
+- `difficulty` reflète la compétence évaluée : **1** reconnaître une information
+  essentielle · **2** restituer une connaissance simple · **3** appliquer en
+  situation courante · **4** distinguer des situations proches · **5** combiner
+  plusieurs connaissances dans un cas complexe.
+
 **Vocabulaires : trois régimes selon la nature de l'ensemble**
 
 - **Catégories** — ensemble fermé : une valeur inconnue **bloque** l'import et
@@ -106,7 +128,7 @@ rapport liste, carte par carte, ce qu'il faut corriger. Les fiches sont créées
 | `links` | ≤ 5, `title` + `url` http(s) obligatoires |
 | `categories_theme` | **≥ 1 obligatoire** ; `categories_maladies`, `_medicament`, `_pharmacologie` optionnelles |
 | `tags` | libres, créés à la volée |
-| `questions` | `qcm` (exactement 4 propositions **distinctes**, bonne réponse en 1re) ou `true_false` (`correct: "true"|"false"` ou booléen JSON), `difficulty` entier 1–5 |
+| `questions` | `qcm` (exactement 4 propositions **distinctes**, bonne réponse en 1re) ou `true_false` (`correct: "true"|"false"` ou booléen JSON), `difficulty` entier 1–5, `explanation` toujours renseignée (voir règles ci-dessus) |
 | `recap_points` | fiches `recap` uniquement ; `text` + `detail_card_slug` optionnel |
 | `related_articles` | slugs |
 | `subject` | `{name, slug?, label?}` — créé s'il n'existe pas |
@@ -211,7 +233,7 @@ fiche au LLM, de la faire corriger et de la réinjecter sans repasser par Wagtai
         "type": "qcm",
         "prompt": "Quel est le délai maximal entre prescription et délivrance d'isotrétinoïne chez une femme en âge de procréer ?",
         "answers": ["7 jours", "24 heures", "1 mois", "3 mois"],
-        "explanation": "Au-delà de 7 jours, la prescription n'est plus valable.",
+        "explanation": "Le délai court depuis la prescription, pas depuis le test de grossesse : c'est le piège classique. Au-delà de 7 jours, la prescription n'est plus valable.",
         "difficulty": 2
       }
     ],

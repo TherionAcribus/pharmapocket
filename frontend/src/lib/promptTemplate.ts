@@ -134,9 +134,41 @@ La lecture se fait en deux niveaux :
    \`"2018-05"\`. **N'invente jamais un jour ou un mois absent de la source** ; si
    aucune date n'est connue, omets simplement le champ.
 8. **Questions** (\`questions\`, 0 à 3) : QCM ou vrai/faux portant sur le point
-   *décisif* de la fiche. Pour un QCM, la **bonne réponse est toujours en première
-   position** (l'application mélange les propositions) et les 3 distracteurs doivent
-   être plausibles.
+   *décisif* de la fiche — celui dont l'erreur au comptoir aurait des conséquences.
+   Mieux vaut une excellente question que trois artificielles, et zéro question
+   vaut mieux qu'une question anecdotique.
+
+   Règles communes :
+
+   - une question évalue **une seule** connaissance ou compétence, et se comprend
+     sans avoir lu les autres questions ;
+   - la bonne réponse est **justifiée par la source fournie**, jamais reconstituée
+     de mémoire ;
+   - pas de double négation, pas de formulation ambiguë ;
+   - \`explanation\` est toujours renseignée : elle explique **pourquoi** la bonne
+     réponse est correcte et nomme le piège principal quand il y en a un — elle ne
+     se contente pas de répéter la réponse ;
+   - \`difficulty\` reflète la compétence évaluée : **1** reconnaître une information
+     essentielle, **2** restituer une connaissance simple, **3** appliquer une
+     connaissance en situation courante, **4** distinguer des situations proches,
+     **5** combiner plusieurs connaissances dans un cas complexe.
+
+   Pour un QCM :
+
+   - la **bonne réponse est toujours en première position** (l'application mélange
+     les propositions) ;
+   - les 4 propositions sont **distinctes** et de longueur comparable ;
+   - les 3 distracteurs correspondent à des confusions *plausibles* au comptoir —
+     pas des réponses absurdes qui s'éliminent d'elles-mêmes ;
+   - une seule réponse est incontestablement correcte ;
+   - jamais de « toutes les réponses » ni « aucune des réponses » ;
+   - la bonne réponse ne doit pas se reconnaître à sa formulation (plus longue,
+     plus détaillée ou plus prudente que les distracteurs).
+
+   Pour un vrai/faux :
+
+   - une seule affirmation par question, jamais partiellement vraie ;
+   - pas de piège artificiel bâti sur « toujours » ou « jamais ».
 9. **Tags** (0 à 6) : mots-clés transversaux en minuscules, sans accent. Le
    vocabulaire déjà utilisé est listé plus bas : **réutilise-le en priorité, à
    l'identique**. N'invente un tag que si aucun existant ne recouvre l'idée — un
@@ -222,16 +254,16 @@ Un tableau JSON de cartes. Chaque carte :
   "questions": [
     {
       "type": "qcm",
-      "prompt": "<= 500 car.",
-      "answers": ["BONNE RÉPONSE", "distracteur", "distracteur", "distracteur"],
-      "explanation": "correction courte",
+      "prompt": "<= 500 car., une seule compétence",
+      "answers": ["BONNE RÉPONSE", "distracteur plausible", "distracteur plausible", "distracteur plausible"],
+      "explanation": "pourquoi c'est correct + le piège principal",
       "difficulty": 3
     },
     {
       "type": "true_false",
-      "prompt": "<= 500 car.",
+      "prompt": "<= 500 car., une seule affirmation",
       "correct": "true",
-      "explanation": "correction courte",
+      "explanation": "pourquoi c'est correct + le piège principal",
       "difficulty": 2
     }
   ],
@@ -290,7 +322,7 @@ réservé à ce qui est réellement structuré :
         "type": "qcm",
         "prompt": "Quel est le délai maximal entre prescription et délivrance d'isotrétinoïne chez une femme en âge de procréer ?",
         "answers": ["7 jours", "24 heures", "1 mois", "3 mois"],
-        "explanation": "Au-delà de 7 jours, la prescription n'est plus valable pour ce médicament.",
+        "explanation": "Le délai court depuis la prescription, pas depuis le test de grossesse : c'est le piège classique. Au-delà de 7 jours, la prescription n'est plus valable pour ce médicament.",
         "difficulty": 2
       }
     ],
@@ -312,7 +344,11 @@ source parle d'autre chose.
 - [ ] Le JSON est-il valide et sans champ inventé ?
 - [ ] Les dates sont-elles des chaînes \`AAAA-MM-JJ\`, \`AAAA-MM\` ou \`AAAA\`, sans
       jour inventé ?
-- [ ] Les bonnes réponses des QCM sont-elles en première position ?
+- [ ] Les bonnes réponses des QCM sont-elles en première position, avec 4
+      propositions distinctes et des distracteurs plausibles ?
+- [ ] Chaque question évalue-t-elle une seule compétence, sa réponse est-elle
+      soutenue par la source, et son explication la justifie-t-elle au lieu de
+      la répéter ?
 
 # CATÉGORIES EXISTANTES
 
