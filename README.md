@@ -19,8 +19,10 @@ Depuis la racine du repo :
 - installer les dépendances :
 
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
+
+Le venv du projet est géré avec uv : `uv pip install -r backend/requirements.txt`.
 
 ### 2) Configurer l'environnement
 
@@ -270,6 +272,24 @@ npm run types:check
 
 Le workflow `openapi-contract.yml` régénère le schéma en CI et échoue si le
 schéma suivi ou les types générés ne sont plus synchronisés.
+
+### Qualité / CI
+
+```bash
+# Backend : lint
+uvx ruff check .
+# Backend : tests (depuis backend/ — la découverte part du répertoire courant)
+cd backend && python manage.py test
+# Frontend : lint, types, tests unitaires, build
+cd frontend
+npm run lint
+npx tsc --noEmit
+npm test
+npm run build
+```
+
+Le workflow `ci.yml` exécute l'ensemble de ces vérifications sur les pull
+requests et sur `main`.
 
 ## Modèle de contenu Wagtail
 
