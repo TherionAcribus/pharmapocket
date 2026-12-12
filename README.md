@@ -53,6 +53,22 @@ python backend/manage.py createsuperuser
 python backend/manage.py runserver
 ```
 
+### Frontend (Next.js)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Copier `frontend/.env.example` vers `frontend/.env.local` (ignoré par git) :
+
+- `NEXT_PUBLIC_API_BASE_URL` — origine de l'API Django. En dev, le frontend
+  retombe sur `http://localhost:8000` si elle est absente ; en production elle
+  est **obligatoire** (les requêtes échouent sans elle).
+- `NEXT_PUBLIC_MEDIA_BASE` — optionnel, origine distincte pour les médias
+  (images Wagtail) si elle diffère de l'API.
+
 ## URLs
 
 > Référence : les urlconfs réels sont `backend/pharmapocket/urls.py`, `backend/pharmapocket/v1_urls.py`,
@@ -315,10 +331,10 @@ d'entrée pour le même import :
 - la ligne de commande :
 
   ```bash
-  python manage.py import_cards fiches.json --dry-run   # valide sans écrire
-  python manage.py import_cards fiches.json             # crée en brouillon
-  python manage.py import_cards fiches.json --publish   # crée et publie
-  python manage.py import_cards fiches.json --update    # réécrit les slugs existants
+  python backend/manage.py import_cards fiches.json --dry-run   # valide sans écrire
+  python backend/manage.py import_cards fiches.json             # crée en brouillon
+  python backend/manage.py import_cards fiches.json --publish   # crée et publie
+  python backend/manage.py import_cards fiches.json --update    # réécrit les slugs existants
   ```
 
 - l'API : `POST /api/v1/content/admin/microarticles/import/`.

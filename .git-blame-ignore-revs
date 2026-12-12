@@ -1,0 +1,5 @@
+# Commits purement mécaniques à ignorer dans git blame.
+# GitHub respecte ce fichier nativement ; en local : git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Passage à ruff format (reformatage mécanique du backend)
+61e0e59dc1c5b193503e23785c816c16cf6cf73d
