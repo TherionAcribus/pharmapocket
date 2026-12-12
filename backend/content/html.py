@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import bleach
 
-
 # This is intentionally narrower than Wagtail's editor configuration. It is
 # the final boundary before editorial HTML is returned to a browser client.
 _ALLOWED_TAGS = {

@@ -66,7 +66,7 @@ import {
   updateCardDecks,
   updateOfficialPackProgress,
 } from "@/lib/api/decks";
-import { fetchDiscoverFeed, fetchFeed, type FeedQuery } from "@/lib/api/feed";
+import { fetchFeed, type FeedQuery } from "@/lib/api/feed";
 import {
   fetchSrsCounts,
   fetchSrsNext,
@@ -86,7 +86,6 @@ import type {
 } from "@/lib/types";
 
 type Taxonomy = TaxonomyName;
-export type FeedSource = "content" | "discover";
 
 // -----------------------------------------------------------------------------
 // Clés de cache
@@ -107,7 +106,7 @@ export const queryKeys = {
   officialPacks: ["official-packs"] as const,
   officialPack: (packId: number) => ["official-pack", packId] as const,
 
-  feed: (source: FeedSource, query: FeedQuery) => ["feed", source, normalizeFeedQuery(query)] as const,
+  feed: (query: FeedQuery) => ["feed", normalizeFeedQuery(query)] as const,
   readStates: (slugs: string[]) => ["read-states", [...slugs].sort().join(",")] as const,
 
   taxonomyTree: (taxonomy: Taxonomy) => ["taxonomy-tree", taxonomy] as const,
@@ -275,11 +274,11 @@ export function useTags(q?: string, limit = 200) {
   });
 }
 
-export function useFeed(source: FeedSource, query: FeedQuery) {
+export function useFeed(query: FeedQuery) {
   return useInfiniteQuery<PaginatedMicroArticleListItemList>({
-    queryKey: queryKeys.feed(source, query),
+    queryKey: queryKeys.feed(query),
     queryFn: ({ pageParam }) =>
-      (source === "discover" ? fetchDiscoverFeed : fetchFeed)({
+      fetchFeed({
         ...query,
         cursor: (pageParam as string | null) ?? null,
       }),

@@ -130,32 +130,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserPreferences'
           description: ''
-  /api/v1/categories/resolve/:
-    get:
-      operationId: legacy_category_resolve
-      parameters:
-      - in: query
-        name: path
-        schema:
-          type: string
-        required: true
-      - in: query
-        name: taxonomy
-        schema:
-          type: string
-        required: true
-      tags:
-      - categories
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TaxonomyResolveResponse'
-          description: ''
   /api/v1/content/admin/images/upload/:
     post:
       operationId: admin_image_upload
@@ -1439,28 +1413,6 @@ paths:
                 items:
                   $ref: '#/components/schemas/ThumbOverridePublic'
           description: ''
-  /api/v1/feed/:
-    get:
-      operationId: feed_list
-      parameters:
-      - name: cursor
-        required: false
-        in: query
-        description: The pagination cursor value.
-        schema:
-          type: string
-      tags:
-      - feed
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedFeedItemList'
-          description: ''
   /api/v1/learning/progress/:
     get:
       operationId: learning_progress_list
@@ -1661,48 +1613,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SRSNext'
-          description: ''
-  /api/v1/micro/{slug}/:
-    get:
-      operationId: micro_retrieve
-      parameters:
-      - in: path
-        name: slug
-        schema:
-          type: string
-        required: true
-      tags:
-      - micro
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MicroDetail'
-          description: ''
-  /api/v1/micro/id/{id}/:
-    get:
-      operationId: micro_id_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - micro
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MicroDetail'
           description: ''
   /api/v1/tags/:
     get:
@@ -2505,70 +2415,6 @@ components:
           type: string
       required:
       - detail
-    FeedItem:
-      type: object
-      properties:
-        id:
-          type: integer
-        slug:
-          type: string
-        title:
-          type: string
-        answer_express:
-          type: string
-        takeaway:
-          type: string
-        key_points:
-          type: array
-          items:
-            type: string
-        cover_image_url:
-          type: string
-          nullable: true
-        cover_image_credit:
-          type: string
-          nullable: true
-        tags:
-          type: array
-          items:
-            $ref: '#/components/schemas/TagPayload'
-        categories_theme:
-          type: array
-          items:
-            $ref: '#/components/schemas/CategoryPayload'
-        categories_maladies:
-          type: array
-          items:
-            $ref: '#/components/schemas/CategoryPayload'
-        categories_medicament:
-          type: array
-          items:
-            $ref: '#/components/schemas/CategoryPayload'
-        categories_pharmacologie:
-          type: array
-          items:
-            $ref: '#/components/schemas/CategoryPayload'
-        published_at:
-          type: string
-          format: date-time
-          nullable: true
-        progress:
-          allOf:
-          - $ref: '#/components/schemas/Progress'
-          nullable: true
-      required:
-      - answer_express
-      - categories_maladies
-      - categories_medicament
-      - categories_theme
-      - cover_image_url
-      - id
-      - key_points
-      - published_at
-      - slug
-      - tags
-      - takeaway
-      - title
     ImagePayload:
       type: object
       properties:
@@ -2939,88 +2785,6 @@ components:
       - tags
       - takeaway
       - title
-    MicroDetail:
-      type: object
-      properties:
-        id:
-          type: integer
-        slug:
-          type: string
-        title:
-          type: string
-        answer_express:
-          type: string
-        takeaway:
-          type: string
-        key_points:
-          type: array
-          items:
-            type: string
-        cover_image_url:
-          type: string
-          nullable: true
-        cover_image_credit:
-          type: string
-          nullable: true
-        links:
-          type: array
-          items:
-            type: object
-            additionalProperties: {}
-        see_more:
-          type: array
-          items:
-            type: object
-            additionalProperties: {}
-        tags:
-          type: array
-          items:
-            $ref: '#/components/schemas/TagPayload'
-        categories_theme:
-          type: array
-          items:
-            $ref: '#/components/schemas/CategoryPayload'
-        categories_maladies:
-          type: array
-          items:
-            $ref: '#/components/schemas/CategoryPayload'
-        categories_medicament:
-          type: array
-          items:
-            $ref: '#/components/schemas/CategoryPayload'
-        categories_pharmacologie:
-          type: array
-          items:
-            $ref: '#/components/schemas/CategoryPayload'
-        questions:
-          type: array
-          items:
-            type: object
-            additionalProperties: {}
-        published_at:
-          type: string
-          format: date-time
-          nullable: true
-        progress:
-          allOf:
-          - $ref: '#/components/schemas/Progress'
-          nullable: true
-      required:
-      - answer_express
-      - categories_maladies
-      - categories_medicament
-      - categories_theme
-      - cover_image_url
-      - id
-      - key_points
-      - links
-      - published_at
-      - questions
-      - see_more
-      - slug
-      - tags
-      - takeaway
-      - title
     ModeLastEnum:
       enum:
       - ordered
@@ -3199,25 +2963,6 @@ components:
       description: |-
         * `error` - error
         * `update` - update
-    PaginatedFeedItemList:
-      type: object
-      required:
-      - results
-      properties:
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/FeedItem'
     PaginatedMicroArticleListItemList:
       type: object
       required:
@@ -3389,39 +3134,6 @@ components:
         * `rings` - rings
         * `pluses` - pluses
         * `triangles` - triangles
-    Progress:
-      type: object
-      properties:
-        seen:
-          type: boolean
-        completed:
-          type: boolean
-        percent:
-          type: integer
-        time_ms:
-          type: integer
-        score_best:
-          type: integer
-          nullable: true
-        score_last:
-          type: integer
-          nullable: true
-        updated_at:
-          type: string
-          format: date-time
-        last_seen_at:
-          type: string
-          format: date-time
-          nullable: true
-      required:
-      - completed
-      - last_seen_at
-      - percent
-      - score_best
-      - score_last
-      - seen
-      - time_ms
-      - updated_at
     ProgressImport:
       type: object
       properties:

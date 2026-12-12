@@ -54,7 +54,7 @@ python backend/manage.py runserver
 ## URLs
 
 > Référence : les urlconfs réels sont `backend/pharmapocket/urls.py`, `backend/pharmapocket/v1_urls.py`,
-> `backend/content/urls.py`, `backend/learning/urls.py` et `backend/product/urls.py`.
+> `backend/content/urls.py` et `backend/learning/urls.py`.
 > En cas de doute, ce sont eux qui font foi.
 
 ### Racine
@@ -189,20 +189,6 @@ Les nœuds de `maladies` portent en plus un **domaine thérapeutique**
 vide, et exposé dans `categories_maladies_payload[].domain`. Il pilote la palette des
 vignettes générées — voir
 [docs/vignettes_generees_feed.md](docs/vignettes_generees_feed.md).
-
-### Feed & détail micro-article (app `product`)
-
-- `GET /api/v1/feed/` — pagination curseur (`?cursor=...`)
-  - Recherche : `q=`
-  - Tags : `tags=slug1,slug2`
-  - Filtres par slug de catégorie : `category_theme=`, `category_maladies=`,
-    `category_medicament=`, `category_pharmacologie=`
-  - Filtres arbre (par `node_id`) : `category_<taxonomy>_exact=<node_id>` /
-    `category_<taxonomy>_subtree=<node_id>`
-  - ou générique : `taxonomy=theme|maladies|medicament|pharmacologie&category=<node_id>&scope=exact|subtree`
-- `GET /api/v1/micro/<slug>/`
-- `GET /api/v1/micro/id/<id>/` (usage interne)
-- `GET /api/v1/categories/resolve/?taxonomy=<taxonomy>&path=diabete/biguanides`
 
 ### Contenu (`/api/v1/content/`)
 

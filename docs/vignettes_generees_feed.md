@@ -24,8 +24,6 @@ L’illustration (`cover_image_url`) est conservée pour l’écran de lecture/d
 - **Types API** : `frontend/src/lib/types.ts`
   - expose les champs nécessaires pour piloter thème/maladie/médicament
 
-- **Mapping API /discover feed** : `frontend/src/lib/api.ts`
-  - `fetchDiscoverFeed()` mappe les champs `categories_*` renvoyés par `/api/v1/feed/`
 
 - **Chargement des overrides** : `frontend/src/lib/thumbOverridesQuery.ts`
   - clé de cache, fraîcheur et fonction de lecture, partagées entre le serveur et
@@ -49,7 +47,7 @@ Notes :
 
 ### Source backend (référence)
 - Liste microarticles : `backend/content/views.py` (expose `categories_theme_payload`, `categories_maladies_payload`, `categories_medicament_payload`)
-- Feed discover : `backend/product/views.py` (expose `categories_theme`, `categories_maladies`, `categories_medicament`)
+
 
 ---
 
@@ -234,7 +232,7 @@ des cartes.
 ## Dépannage (symptômes fréquents)
 - **Toujours la même icône** :
   - vérifier que `categories_theme_payload` est bien rempli dans la réponse API
-  - vérifier que `fetchDiscoverFeed()` mappe bien `categories_theme_payload`
+  - vérifier que la réponse de `fetchFeed()` contient bien `categories_theme_payload`
 
 - **Label vide** :
   - Pathologie : vérifier `categories_maladies_payload`

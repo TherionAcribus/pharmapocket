@@ -2,7 +2,6 @@
 
 from rest_framework import serializers
 
-
 LANDING_TARGETS = ["start", "discover", "cards", "review", "quiz"]
 
 

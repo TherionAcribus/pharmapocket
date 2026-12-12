@@ -5,15 +5,14 @@ import logging
 from django.db.models import Q
 from django.utils.cache import patch_vary_headers
 from django.utils.text import slugify
+from drf_spectacular.utils import extend_schema
+from learning.models import LessonProgress
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from drf_spectacular.utils import extend_schema
-
-from learning.models import LessonProgress
 
 from ..html import sanitize_rich_text
 from ..models import (

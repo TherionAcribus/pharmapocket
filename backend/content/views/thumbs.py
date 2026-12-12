@@ -6,8 +6,8 @@ import json
 from django.db import IntegrityError, transaction
 from django.utils.cache import get_conditional_response, patch_vary_headers
 from django.utils.http import quote_etag
-from rest_framework.permissions import AllowAny
 from drf_spectacular.utils import extend_schema
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -15,7 +15,6 @@ from ..models import PathologyThumbOverride
 from ..permissions import IsStaff
 from ..serializers import AdminThumbOverrideSerializer, ThumbOverridePublicSerializer
 from ..serializers.inputs import ThumbOverrideCreateSerializer, ThumbOverridePatchSerializer
-
 
 # Le contrôle d'unicité du serializer (SELECT) et l'écriture (INSERT/UPDATE) ne
 # sont pas atomiques : entre les deux, une requête concurrente peut poser le même

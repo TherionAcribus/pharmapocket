@@ -2,30 +2,28 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from content.models import Deck, DeckCard, MicroArticlePage
+from content.serializers import MicroArticleCardSerializer
 from django.db import transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.exceptions import ValidationError as DRFValidationError
-
-from content.models import Deck, DeckCard, MicroArticlePage
-from content.serializers import MicroArticleCardSerializer
 
 from .models import CardSRSState, LessonProgress
 from .serializers import (
     LessonProgressSerializer,
     LessonProgressUpdateSerializer,
-    ProgressImportSerializer,
     ProgressImportResponseSerializer,
+    ProgressImportSerializer,
     SRSCountsQuerySerializer,
     SRSCountsSerializer,
     SRSNextQuerySerializer,
     SRSNextSerializer,
     SRSReviewSerializer,
 )
-
 from .srs import next_leitner_state
 
 

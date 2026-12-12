@@ -1,8 +1,7 @@
+from content.models import MicroArticlePage
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
-
-from content.models import MicroArticlePage
 
 
 class LessonProgress(models.Model):

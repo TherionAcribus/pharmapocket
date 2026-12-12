@@ -6,7 +6,6 @@ from typing import Literal
 
 from django.utils import timezone
 
-
 Rating = Literal["know", "medium", "again"]
 
 

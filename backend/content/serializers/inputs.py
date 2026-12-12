@@ -14,7 +14,6 @@ from django.utils.text import slugify
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
-
 from wagtail.images import get_image_model
 from wagtail.images.fields import WagtailImageField
 

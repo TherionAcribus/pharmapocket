@@ -45,7 +45,7 @@ export default function DiscoverClient() {
 
       <div className="space-y-3">
         <div className="text-sm font-semibold">Nouveautés</div>
-        <FeedClient basePath="/discover" embedded showSearch={false} source="discover" />
+        <FeedClient basePath="/discover" embedded showSearch={false} />
       </div>
     </MobileScaffold>
   );

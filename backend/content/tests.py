@@ -24,13 +24,12 @@ from wagtail.models import Page, Site
 from .models import (
     CardType,
     CategoryMaladies,
-    CategoryMedicament,
     CategoryPharmacologie,
     Deck,
     DeckCard,
-    PathologyThumbOverride,
     MicroArticleIndexPage,
     MicroArticlePage,
+    PathologyThumbOverride,
     Subject,
     SubjectCard,
     UserDeckProgress,
@@ -44,7 +43,6 @@ from .serializers.inputs import (
     ThumbOverridePatchSerializer,
 )
 from .views import (
-    _get_or_create_default_deck,
     AdminImageUploadView,
     AdminMicroArticleSearchView,
     AdminPackBulkAddView,
@@ -59,6 +57,7 @@ from .views import (
     SubjectCardsView,
     SubjectDetailView,
     SubjectListCreateView,
+    _get_or_create_default_deck,
 )
 
 
@@ -141,10 +140,15 @@ class PublicApiSmokeTests(APITestCase):
         self.assertIn("tags_payload", first)
         self.assertIn("published_at", first)
 
-    def test_product_feed_remains_public(self):
-        resp = self.client.get("/api/v1/feed/", secure=True)
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn("results", resp.data)
+    def test_removed_product_routes_return_404(self):
+        for path in (
+            "/api/v1/feed/",
+            "/api/v1/micro/id/1/",
+            "/api/v1/categories/resolve/?taxonomy=theme&path=x",
+        ):
+            with self.subTest(path=path):
+                resp = self.client.get(path, secure=True)
+                self.assertEqual(resp.status_code, 404)
 
     def test_wagtail_asset_lists_remain_public(self):
         for path in ("/api/v2/images/", "/api/v2/documents/"):
@@ -219,21 +223,6 @@ class PublicApiSmokeTests(APITestCase):
         self.assertEqual(content_response.status_code, 200)
         for field_name, value in expected.items():
             self.assertEqual(content_response.data[field_name], value)
-
-        product_response = self.client.get("/api/v1/micro/metformine/", secure=True)
-        self.assertEqual(product_response.status_code, 200)
-        for field_name in (
-            "id",
-            "slug",
-            "title",
-            "answer_express",
-            "takeaway",
-            "key_points",
-            "cover_image_url",
-            "cover_image_credit",
-            "published_at",
-        ):
-            self.assertEqual(product_response.data[field_name], expected[field_name])
 
         wagtail_response = self.client.get(f"/api/v2/pages/{page.id}/", secure=True)
         self.assertEqual(wagtail_response.status_code, 200)

@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from content.models import Deck, DeckCard, MicroArticleIndexPage, MicroArticlePage
+from content.serializers import MicroArticleCardSerializer
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework.test import APITestCase
 from wagtail.models import Page, Site
 
-from content.models import Deck, DeckCard, MicroArticleIndexPage, MicroArticlePage
-from content.serializers import MicroArticleCardSerializer
 from learning.models import LessonProgress
 
 

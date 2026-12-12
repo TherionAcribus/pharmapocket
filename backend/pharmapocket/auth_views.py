@@ -8,7 +8,6 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from pharmapocket.throttling import SensitiveBurstThrottle, SensitiveSustainedThrottle
 from pharmapocket.api_serializers import (
     AccountSummarySerializer,
     AccountUpdateSerializer,
@@ -18,6 +17,7 @@ from pharmapocket.api_serializers import (
     UserPreferencesSerializer,
     UserPreferencesUpdateSerializer,
 )
+from pharmapocket.throttling import SensitiveBurstThrottle, SensitiveSustainedThrottle
 
 try:
     from allauth.account.models import EmailAddress
@@ -153,9 +153,8 @@ class DeleteAccountView(APIView):
         if not isinstance(password, str):
             return Response({"password": "Must be a string"}, status=400)
 
-        if user.has_usable_password():
-            if not user.check_password(password):
-                return Response({"password": "Incorrect password"}, status=400)
+        if user.has_usable_password() and not user.check_password(password):
+            return Response({"password": "Incorrect password"}, status=400)
 
         with transaction.atomic():
             user.delete()

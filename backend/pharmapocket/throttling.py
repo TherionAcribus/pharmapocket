@@ -10,7 +10,7 @@ right-hand side instead, trusting only as many hops as we actually sit behind
 from __future__ import annotations
 
 import ipaddress
-from functools import lru_cache
+from functools import cache
 
 from django.conf import settings
 from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
@@ -49,7 +49,7 @@ def get_client_ip(request) -> str:
     return remote_addr
 
 
-@lru_cache(maxsize=None)
+@cache
 def _exempt_networks(raw: tuple[str, ...]) -> tuple:
     # Entries are validated when settings are loaded, so parsing cannot fail here.
     return tuple(ipaddress.ip_network(entry, strict=False) for entry in raw)

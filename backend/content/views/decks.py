@@ -22,11 +22,11 @@ from ..serializers import (
     DefaultDeckResponseSerializer,
     MicroArticleCardSerializer,
     OfficialPackDetailSerializer,
-    OfficialPackProgressSerializer as OfficialPackProgressResponseSerializer,
     OfficialPackSummarySerializer,
     OkResponseSerializer,
     image_payload,
 )
+from ..serializers import OfficialPackProgressSerializer as OfficialPackProgressResponseSerializer
 from ..serializers.inputs import (
     CardDecksUpdateSerializer,
     DeckCardAddSerializer,

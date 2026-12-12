@@ -71,40 +71,39 @@ function CreditLine({
  * Aperçu du contenu long, tronqué par un dégradé tant qu'il dépasse.
  *
  * La troncature est mesurée après rendu : la hauteur réelle dépend de la
- * police, de la largeur et du HTML éditorial.
+ * police, de la largeur et du HTML éditorial. Un `ResizeObserver` sur
+ * l'élément couvre toutes ces causes (chargement de police, images, taille
+ * de texte, largeur du conteneur), là où un écouteur `resize` sur la fenêtre
+ * en manquait la plupart tout en se déclenchant à chaque pixel de
+ * redimensionnement.
+ *
+ * L'élément est clampé par `max-height`, donc sa hauteur observée vaut
+ * `min(contenu, LONG_PREVIEW_MAX_HEIGHT)` : elle ne bouge plus une fois
+ * tronquée (rien à recalculer) et rebouge dès que le contenu repasse sous
+ * la limite. Pas de boucle de rétroaction.
  */
-function LongPreview({
-  html,
-  slug,
-  largeText,
-}: {
-  html?: string;
-  slug: string;
-  largeText: boolean;
-}) {
+function LongPreview({ html }: { html?: string }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
-  const [maxHeight, setMaxHeight] = React.useState<number | null>(LONG_PREVIEW_MAX_HEIGHT);
-  const [isTruncated, setIsTruncated] = React.useState(false);
+  // `null` = pas encore mesuré : on clampe par défaut pour éviter un flash
+  // du contenu complet, sans afficher le dégradé tant qu'on ne sait pas.
+  const [isTruncated, setIsTruncated] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
     const measure = () => {
-      setMaxHeight(LONG_PREVIEW_MAX_HEIGHT);
-      requestAnimationFrame(() => {
-        const nextEl = ref.current;
-        if (!nextEl) return;
-        const isOverflowing = nextEl.scrollHeight > nextEl.clientHeight + 1;
-        setIsTruncated(isOverflowing);
-        if (!isOverflowing) setMaxHeight(null);
-      });
+      // `scrollHeight` reste la hauteur naturelle du contenu, clampé ou non.
+      setIsTruncated(el.scrollHeight > LONG_PREVIEW_MAX_HEIGHT + 1);
     };
 
     measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [slug, html, largeText]);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+    // `html` : l'élément mesuré n'est monté que s'il y a du contenu, il faut
+    // donc réattacher l'observateur (et remesurer) à chaque changement.
+  }, [html]);
 
   if (!html) return null;
 
@@ -113,7 +112,11 @@ function LongPreview({
       <div
         ref={ref}
         className="prose prose-zinc max-w-none text-sm text-muted-foreground dark:prose-invert"
-        style={maxHeight ? { maxHeight, overflow: "hidden" } : undefined}
+        style={
+          isTruncated === false
+            ? undefined
+            : { maxHeight: LONG_PREVIEW_MAX_HEIGHT, overflow: "hidden" }
+        }
       >
         <RichText html={html} />
       </div>
@@ -281,7 +284,7 @@ export function ReaderCard({
         ) : null}
       </div>
 
-      <LongPreview html={longPreviewHtml} slug={data.slug} largeText={largeText} />
+      <LongPreview html={longPreviewHtml} />
 
       {data.key_points?.length ? (
         <div className="mt-4 flex flex-wrap gap-1">

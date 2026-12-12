@@ -10,7 +10,7 @@ from __future__ import annotations
 from importlib import import_module
 
 from django.test import TestCase
-from wagtail.models import Page, Site
+from wagtail.models import Site
 
 from .domains import invalidate_domain_map, resolved_domain_map
 from .models import CategoryMaladies, CategoryTheme, MicroArticleIndexPage, MicroArticlePage

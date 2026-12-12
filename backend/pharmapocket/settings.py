@@ -145,7 +145,6 @@ INSTALLED_APPS = [
     "wagtail.api.v2",
     "content.apps.ContentConfig",
     "learning.apps.LearningConfig",
-    "product.apps.ProductConfig",
 ]
 
 MIDDLEWARE = [
@@ -262,7 +261,7 @@ else:
     EMAIL_HOST_PASSWORD = os.environ.get("DJANGO_EMAIL_HOST_PASSWORD", "")
     EMAIL_USE_TLS = os.environ.get("DJANGO_EMAIL_USE_TLS", "1") == "1"
     EMAIL_USE_SSL = os.environ.get("DJANGO_EMAIL_USE_SSL", "0") == "1"
-    SERVER_EMAIL = os.environ.get("DJANGO_SERVER_EMAIL", DEFAULT_FROM_EMAIL) 
+    SERVER_EMAIL = os.environ.get("DJANGO_SERVER_EMAIL", DEFAULT_FROM_EMAIL)
 
 # Rate limiting relies on the default cache. LocMemCache is per-process, so each
 # gunicorn worker enforces its own budget: point DJANGO_CACHE_URL at a shared

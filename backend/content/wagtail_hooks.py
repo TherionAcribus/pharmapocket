@@ -1,7 +1,6 @@
 from django.templatetags.static import static
-from django.utils.html import format_html
 from django.urls import path
-
+from django.utils.html import format_html
 from wagtail import hooks
 
 from .wagtail_pack_admin import pack_bulk_add

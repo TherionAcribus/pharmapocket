@@ -29,6 +29,7 @@ from .feed import (
     SourceSearchSerializer,
     SourceSearchView,
 )
+
 # Helpers internes : réexportés pour compatibilité avec l'ancien module plat,
 # volontairement absents de `__all__` (importer depuis `.helpers` désormais).
 from .helpers import (  # noqa: F401

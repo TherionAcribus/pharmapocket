@@ -8,6 +8,7 @@ import os
 import sys
 from pathlib import Path
 
+
 def main():
     BASE_DIR = Path(__file__).resolve().parent
     # Ajoute ./backend au PYTHONPATH pour trouver "pharmapocket"

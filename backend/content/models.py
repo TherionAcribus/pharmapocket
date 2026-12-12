@@ -2,7 +2,6 @@ from anyascii import anyascii
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import (
-    MaxLengthValidator,
     MaxValueValidator,
     MinValueValidator,
     RegexValidator,
@@ -10,9 +9,8 @@ from django.core.validators import (
 from django.db import models
 from django.db.models import Q
 from django.utils.text import slugify
-
-from modelcluster.fields import ParentalKey, ParentalManyToManyField
 from modelcluster.contrib.taggit import ClusterTaggableManager
+from modelcluster.fields import ParentalKey, ParentalManyToManyField
 from modelcluster.models import ClusterableModel
 from rest_framework import serializers
 from taggit.models import TaggedItemBase
@@ -21,18 +19,22 @@ from wagtail import blocks
 from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel, PageChooserPanel
 from wagtail.api import APIField
 from wagtail.fields import RichTextField, StreamField
-from wagtail.images.models import AbstractImage, AbstractRendition, Image
 from wagtail.images import get_image_model_string
+from wagtail.images.models import AbstractImage, AbstractRendition, Image
 from wagtail.models import Orderable, Page
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.widgets import AdminSnippetChooser
-from wagtail.admin.widgets import AdminPageChooser
 
-from .blocks import ImageWithCaptionBlock, LandingCardBlock, LandingStepBlock, Mechanism3StepsBlock, ReferenceBlock
+from .blocks import (
+    ImageWithCaptionBlock,
+    LandingCardBlock,
+    LandingStepBlock,
+    Mechanism3StepsBlock,
+    ReferenceBlock,
+)
 from .forms import CategoryNodeForm
 from .serializers import MicroArticleCardField
-
 
 # Doublon volontaire de `HexColorField` (couche API) : le serializer ne protège que
 # les écritures passant par `/api/thumb-overrides`, alors qu'une édition depuis

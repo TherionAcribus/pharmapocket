@@ -7,7 +7,7 @@ import { FilterSheet } from "@/components/FilterSheet";
 import { MicroCard } from "@/components/MicroCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useFeed, useMe, useReadStates, type FeedSource } from "@/lib/queries";
+import { useFeed, useMe, useReadStates } from "@/lib/queries";
 import { getLocalReadState } from "@/lib/progressStore";
 import type { FeedQuery } from "@/lib/api/feed";
 
@@ -15,12 +15,10 @@ export function FeedClient({
   basePath = "/discover",
   embedded = false,
   showSearch = true,
-  source = "content",
 }: {
   basePath?: string;
   embedded?: boolean;
   showSearch?: boolean;
-  source?: FeedSource;
 }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -67,7 +65,7 @@ export function FeedClient({
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useFeed(source, feedQuery);
+  } = useFeed(feedQuery);
 
   const items = useMemo(() => data?.pages.flatMap((page) => page.results) ?? [], [data]);
   const deckSlugs = useMemo(() => items.map((i) => i.slug), [items]);

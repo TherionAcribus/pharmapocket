@@ -8,13 +8,12 @@ from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
 from wagtail.images import get_image_model
 from wagtail.models import Collection
 
 from ..models import (
-    CategoryMedicament,
     CategoryMaladies,
+    CategoryMedicament,
     CategoryPharmacologie,
     CategoryTheme,
     Deck,
@@ -300,10 +299,7 @@ class AdminMicroArticleSearchView(APIView):
         if tags:
             qs = qs.filter(tags__slug__in=tags)
 
-        if recent:
-            qs = qs.order_by("-first_published_at", "-id")
-        else:
-            qs = qs.order_by("title")
+        qs = qs.order_by("-first_published_at", "-id") if recent else qs.order_by("title")
 
         qs = qs.distinct().specific()
 

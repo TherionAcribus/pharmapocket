@@ -31,13 +31,10 @@ class SettingsHardeningTests(SimpleTestCase):
 
     def test_public_views_declare_allow_any(self):
         from content.views.feed import MicroArticleDetailView, MicroArticleListView
+
         from pharmapocket import wagtail_api
-        from product.views import FeedView, MicroByIdView, MicroBySlugView
 
         public_views = [
-            FeedView,
-            MicroBySlugView,
-            MicroByIdView,
             MicroArticleListView,
             MicroArticleDetailView,
             wagtail_api.PublicPagesAPIViewSet,

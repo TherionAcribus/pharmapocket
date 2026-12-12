@@ -14,8 +14,8 @@ from wagtail.images import get_image_model
 from ..html import sanitize_rich_text
 from ..models import (
     CardType,
-    CategoryMedicament,
     CategoryMaladies,
+    CategoryMedicament,
     CategoryPharmacologie,
     CategoryTheme,
     Deck,

@@ -1,6 +1,6 @@
+from content.public_views import TagListView, TaxonomyResolveView, TaxonomyTreeView
 from django.urls import include, path
 
-from content.public_views import TagListView, TaxonomyResolveView, TaxonomyTreeView
 from pharmapocket.auth_views import AccountView, CsrfView, DeleteAccountView, MeView, PreferencesView
 
 urlpatterns = [
@@ -18,5 +18,4 @@ urlpatterns = [
     path("tags/", TagListView.as_view(), name="tag-list"),
     path("content/", include("content.urls")),
     path("learning/", include("learning.urls")),
-    path("", include("product.urls")),
 ]

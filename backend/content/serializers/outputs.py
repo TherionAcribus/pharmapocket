@@ -1,7 +1,7 @@
 """Serializers de sortie : forme des payloads renvoyés par l'API."""
 
-from rest_framework import serializers
 from drf_spectacular.utils import extend_schema_serializer
+from rest_framework import serializers
 
 from ..domains import resolved_domain_map
 from ..html import sanitize_rich_text

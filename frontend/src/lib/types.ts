@@ -84,22 +84,6 @@ export interface paths {
         patch: operations["auth_preferences_update"];
         trace?: never;
     };
-    "/api/v1/categories/resolve/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["legacy_category_resolve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/content/admin/images/upload/": {
         parameters: {
             query?: never;
@@ -679,22 +663,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/feed/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["feed_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/learning/progress/": {
         parameters: {
             query?: never;
@@ -793,38 +761,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["learning_srs_review"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/micro/{slug}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["micro_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/micro/id/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["micro_id_retrieve"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1178,24 +1114,6 @@ export interface components {
         DetailResponse: {
             detail: string;
         };
-        FeedItem: {
-            id: number;
-            slug: string;
-            title: string;
-            answer_express: string;
-            takeaway: string;
-            key_points: string[];
-            cover_image_url: string | null;
-            cover_image_credit?: string | null;
-            tags: components["schemas"]["TagPayload"][];
-            categories_theme: components["schemas"]["CategoryPayload"][];
-            categories_maladies: components["schemas"]["CategoryPayload"][];
-            categories_medicament: components["schemas"]["CategoryPayload"][];
-            categories_pharmacologie?: components["schemas"]["CategoryPayload"][];
-            /** Format: date-time */
-            published_at: string | null;
-            progress?: components["schemas"]["Progress"] | null;
-        };
         ImagePayload: {
             id: number;
             title: string;
@@ -1319,33 +1237,6 @@ export interface components {
             card_type?: components["schemas"]["CardType"];
             subject?: components["schemas"]["SubjectSummary"] | null;
         };
-        MicroDetail: {
-            id: number;
-            slug: string;
-            title: string;
-            answer_express: string;
-            takeaway: string;
-            key_points: string[];
-            cover_image_url: string | null;
-            cover_image_credit?: string | null;
-            links: {
-                [key: string]: unknown;
-            }[];
-            see_more: {
-                [key: string]: unknown;
-            }[];
-            tags: components["schemas"]["TagPayload"][];
-            categories_theme: components["schemas"]["CategoryPayload"][];
-            categories_maladies: components["schemas"]["CategoryPayload"][];
-            categories_medicament: components["schemas"]["CategoryPayload"][];
-            categories_pharmacologie?: components["schemas"]["CategoryPayload"][];
-            questions: {
-                [key: string]: unknown;
-            }[];
-            /** Format: date-time */
-            published_at: string | null;
-            progress?: components["schemas"]["Progress"] | null;
-        };
         /**
          * @description * `ordered` - Ordered
          *     * `shuffle` - Shuffle
@@ -1418,19 +1309,6 @@ export interface components {
          * @enum {string}
          */
         OnExistingEnum: "error" | "update";
-        PaginatedFeedItemList: {
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
-             */
-            previous?: string | null;
-            results: components["schemas"]["FeedItem"][];
-        };
         PaginatedMicroArticleListItemList: {
             /**
              * Format: uri
@@ -1515,18 +1393,6 @@ export interface components {
          * @enum {string}
          */
         PatternEnum: "waves" | "chevrons" | "dots" | "vlines" | "diagonals" | "grid" | "crosshatch" | "rings" | "pluses" | "triangles";
-        Progress: {
-            seen: boolean;
-            completed: boolean;
-            percent: number;
-            time_ms: number;
-            score_best: number | null;
-            score_last: number | null;
-            /** Format: date-time */
-            updated_at: string;
-            /** Format: date-time */
-            last_seen_at: string | null;
-        };
         ProgressImport: {
             device_id?: string;
             lessons: {
@@ -1788,7 +1654,6 @@ export type DeckSummary = components['schemas']['DeckSummary'];
 export type DefaultDeckResponse = components['schemas']['DefaultDeckResponse'];
 export type DeleteAccount = components['schemas']['DeleteAccount'];
 export type DetailResponse = components['schemas']['DetailResponse'];
-export type FeedItem = components['schemas']['FeedItem'];
 export type ImagePayload = components['schemas']['ImagePayload'];
 export type LandingCard = components['schemas']['LandingCard'];
 export type LandingPayload = components['schemas']['LandingPayload'];
@@ -1798,7 +1663,6 @@ export type LessonProgress = components['schemas']['LessonProgress'];
 export type LessonProgressUpdate = components['schemas']['LessonProgressUpdate'];
 export type MicroArticleDetail = components['schemas']['MicroArticleDetail'];
 export type MicroArticleListItem = components['schemas']['MicroArticleListItem'];
-export type MicroDetail = components['schemas']['MicroDetail'];
 export type ModeLastEnum = components['schemas']['ModeLastEnum'];
 export type NullEnum = components['schemas']['NullEnum'];
 export type OfficialDeckProgress = components['schemas']['OfficialDeckProgress'];
@@ -1807,7 +1671,6 @@ export type OfficialPackProgress = components['schemas']['OfficialPackProgress']
 export type OfficialPackSummary = components['schemas']['OfficialPackSummary'];
 export type OkResponse = components['schemas']['OkResponse'];
 export type OnExistingEnum = components['schemas']['OnExistingEnum'];
-export type PaginatedFeedItemList = components['schemas']['PaginatedFeedItemList'];
 export type PaginatedMicroArticleListItemList = components['schemas']['PaginatedMicroArticleListItemList'];
 export type ParentRecapCard = components['schemas']['ParentRecapCard'];
 export type PatchedAccountUpdate = components['schemas']['PatchedAccountUpdate'];
@@ -1819,7 +1682,6 @@ export type PatchedSubjectPatch = components['schemas']['PatchedSubjectPatch'];
 export type PatchedThumbOverridePatch = components['schemas']['PatchedThumbOverridePatch'];
 export type PatchedUserPreferencesUpdate = components['schemas']['PatchedUserPreferencesUpdate'];
 export type PatternEnum = components['schemas']['PatternEnum'];
-export type Progress = components['schemas']['Progress'];
 export type ProgressImport = components['schemas']['ProgressImport'];
 export type ProgressImportResponse = components['schemas']['ProgressImportResponse'];
 export type QuestionPayload = components['schemas']['QuestionPayload'];
@@ -2003,28 +1865,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPreferences"];
-                };
-            };
-        };
-    };
-    legacy_category_resolve: {
-        parameters: {
-            query: {
-                path: string;
-                taxonomy: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaxonomyResolveResponse"];
                 };
             };
         };
@@ -3247,28 +3087,6 @@ export interface operations {
             };
         };
     };
-    feed_list: {
-        parameters: {
-            query?: {
-                /** @description The pagination cursor value. */
-                cursor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedFeedItemList"];
-                };
-            };
-        };
-    };
     learning_progress_list: {
         parameters: {
             query?: never;
@@ -3422,48 +3240,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SRSNext"];
-                };
-            };
-        };
-    };
-    micro_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MicroDetail"];
-                };
-            };
-        };
-    };
-    micro_id_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MicroDetail"];
                 };
             };
         };
