@@ -427,9 +427,18 @@ class SRSNextView(APIView):
 
         # Quota du jour épuisé : les cartes jamais vues attendent demain, quel
         # que soit le mode — seules les échéances restent servables.
+        #
+        # Ordre aléatoire, pas croissant : les cartes d'un même sujet sont
+        # créées en bloc (récap puis détails, ids consécutifs) et l'ordre par
+        # id les enchaînait — chacune soufflant la réponse de la suivante.
+        # Le hasard brise ces chaînes et entrelace les sujets, ce qui est de
+        # surcroît meilleur pour l'apprentissage. Le coût de RANDOM() est
+        # négligeable à l'échelle d'un vivier de decks utilisateur, et la file
+        # n'a pas besoin d'être stable : les cartes déjà servies sont exclues
+        # par `exclude_ids` le temps de la session.
         unseen = None
         if _new_cards_quota_remaining(request.user, now) > 0:
-            unseen = candidates.exclude(srs_states__user=request.user).order_by("id").first()
+            unseen = candidates.exclude(srs_states__user=request.user).order_by("?").first()
         if unseen is not None:
             payload = {
                 "card": MicroArticleCardSerializer(unseen).data,

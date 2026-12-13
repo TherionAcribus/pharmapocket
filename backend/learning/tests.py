@@ -142,6 +142,31 @@ class SrsApiTests(APITestCase):
         self.assertEqual(resp.data["card"], MicroArticleCardSerializer(self.card).data)
         self.assertEqual(resp.data["srs"]["level"], 1)
 
+    def test_srs_next_varies_which_unseen_card_is_served(self):
+        """Les nouvelles cartes ne sortent pas par id croissant.
+
+        Les cartes d'un même sujet ont des ids consécutifs (créées en bloc) :
+        servies dans cet ordre, elles se soufflent leurs réponses. Le service
+        est donc aléatoire — testé statistiquement : avec 6 cartes jamais vues
+        et 20 tirages, un ordre fixe ne servirait qu'une seule carte (échec
+        certain), tandis que le hasard n'en servirait une seule qu'une fois
+        sur ~10^14.
+        """
+        for i in range(5):
+            self._add_card(title=f"Carte {i}", slug=f"carte-{i}")
+
+        served_ids = set()
+        for _ in range(20):
+            resp = self.client.get(
+                f"/api/v1/learning/srs/next/?scope=deck&deck_id={self.deck.id}",
+                secure=True,
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertIsNotNone(resp.data.get("card"))
+            served_ids.add(resp.data["card"]["id"])
+
+        self.assertGreater(len(served_ids), 1)
+
     def test_srs_review_updates_state(self):
         resp = self.client.post(
             "/api/v1/learning/srs/review/",
@@ -244,22 +269,31 @@ class SrsApiTests(APITestCase):
         return page
 
     def test_srs_next_skips_excluded_cards(self):
-        """« Passer » : sans exclusion, la file redonnerait la même carte."""
+        """« Passer » : sans exclusion, la file redonnerait la même carte.
+
+        Indépendant de l'ordre de service (aléatoire pour les nouvelles) :
+        avec deux cartes, exclure celle qui vient d'être servie rend l'autre
+        déterministe.
+        """
         other = self._add_card(title="Aspirine", slug="aspirine")
         url = f"/api/v1/learning/srs/next/?scope=deck&deck_id={self.deck.id}"
 
         first = self.client.get(url, secure=True)
         self.assertEqual(first.status_code, 200)
-        self.assertEqual(first.data["card"]["id"], self.card.id)
+        first_id = first.data["card"]["id"]
+        self.assertIn(first_id, (self.card.id, other.id))
+        other_id = other.id if first_id == self.card.id else self.card.id
 
-        second = self.client.get(f"{url}&exclude_ids={self.card.id}", secure=True)
+        # La carte servie exclue, il ne reste que l'autre.
+        second = self.client.get(f"{url}&exclude_ids={first_id}", secure=True)
         self.assertEqual(second.status_code, 200)
-        self.assertEqual(second.data["card"]["id"], other.id)
+        self.assertEqual(second.data["card"]["id"], other_id)
 
-        # L'exclusion ne vaut que pour la requête : rien n'a été noté ni écrit,
-        # la carte passée revient à la session suivante.
-        third = self.client.get(url, secure=True)
-        self.assertEqual(third.data["card"]["id"], self.card.id)
+        # L'exclusion ne vaut que pour la requête : rien n'a été noté ni
+        # écrit — la carte passée est toujours serviable. C'est déterministe
+        # en excluant l'autre : il ne reste alors qu'elle.
+        third = self.client.get(f"{url}&exclude_ids={other_id}", secure=True)
+        self.assertEqual(third.data["card"]["id"], first_id)
 
         empty = self.client.get(f"{url}&exclude_ids={self.card.id},{other.id}", secure=True)
         self.assertEqual(empty.status_code, 200)
@@ -296,11 +330,13 @@ class SrsApiTests(APITestCase):
     def test_new_cards_quota_exhaustion_stops_unseen_but_not_due(self):
         self.user.srs_new_cards_per_day = 1
         self.user.save()
-        self._add_card(title="Aspirine", slug="aspirine-quota")
+        other = self._add_card(title="Aspirine", slug="aspirine-quota")
 
         url = f"/api/v1/learning/srs/next/?scope=deck&deck_id={self.deck.id}"
         first = self.client.get(url, secure=True)
-        self.assertEqual(first.data["card"]["id"], self.card.id)
+        # L'une des deux cartes jamais vues est servie — laquelle importe peu
+        # (ordre aléatoire), ce qui compte est qu'elle le soit avant épuisement.
+        self.assertIn(first.data["card"]["id"], (self.card.id, other.id))
 
         # Une première revue introduit la carte : le quota du jour est épuisé.
         self._review("know")

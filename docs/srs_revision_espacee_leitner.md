@@ -120,6 +120,15 @@ Comportement :
 - Si `only_due=true` et qu’il n’existe aucune carte due : `card=null`.
 - Les cartes jamais vues (pas de `CardSRSState`) sont proposées comme **niveau 1**.
 
+Ordre de service :
+1. les cartes échues d’abord, de la plus en retard à la moins en retard ;
+2. puis les cartes jamais vues, **dans un ordre aléatoire** — pas par id
+   croissant : les cartes d’un même sujet sont créées en bloc (récap puis
+   détails, ids consécutifs) et s’enchaînaient, chacune soufflant la réponse
+   de la suivante. Le hasard brise ces chaînes et entrelace les sujets ;
+3. en mode « tout » (`only_due=false`), les cartes à échéance future enfin,
+   de la plus proche à la plus lointaine.
+
 Implémentation : `backend/learning/views.py` (`SRSNextView`).
 
 ### 2) Soumettre une revue
