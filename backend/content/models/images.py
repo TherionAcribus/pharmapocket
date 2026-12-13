@@ -7,11 +7,11 @@ from wagtail.snippets.models import register_snippet
 # Doublon volontaire de `HexColorField` (couche API) : le serializer ne protège que
 # les écritures passant par `/api/thumb-overrides`, alors qu'une édition depuis
 # l'admin Django/Wagtail, un `loaddata` ou un shell écrit directement en base. La
-# grammaire acceptée est la même que côté API (`#RGB`, `#RRGGBB`, `#RRGGBBAA`), à
-# ceci près que les espaces autour ne sont pas tolérés : le serializer les retire
-# avant l'enregistrement, donc une valeur stockée n'en comporte jamais.
+# grammaire acceptée est la même que côté API (`#RRGGBB` uniquement), à ceci près
+# que les espaces autour ne sont pas tolérés : le serializer les retire avant
+# l'enregistrement, donc une valeur stockée n'en comporte jamais.
 validate_hex_color = RegexValidator(
-    regex=r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+    regex=r"^#[0-9a-fA-F]{6}$",
     message="Couleur hexadécimale attendue (ex: #6D5BD0).",
 )
 

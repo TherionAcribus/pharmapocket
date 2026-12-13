@@ -285,6 +285,12 @@ class InputSerializerValidationTests(APITestCase):
             "accent",
             "accent must be a hex color (ex: #D7D2FF)",
         )
+        # Le format court et le format alpha sont refusés : le frontend ne
+        # sait évaluer le contraste que sur six chiffres.
+        for bad in ("#FFF", "#6D5BD080"):
+            self.assertFieldError(
+                self._post(url, {**valid, "bg": bad}), "bg", "bg must be a hex color (ex: #6D5BD0)"
+            )
         self.assertFieldError(self._post(url, {**valid, "pattern": "spirales"}), "pattern", "invalid pattern")
         self.assertFieldError(
             self._post(url, {**valid, "pathology_slug": "###"}),
@@ -440,10 +446,15 @@ class InputSerializerValidationTests(APITestCase):
             override.full_clean()
         self.assertIn("accent", ctx.exception.error_dict)
 
-        # Les trois longueurs acceptées côté API le restent côté modèle.
-        for accent in ("#FFF", "#D7D2FF", "#D7D2FF80"):
+        # Seul `#RRGGBB` passe : le format court et le format alpha sont
+        # refusés, alignés sur le serializer et sur ce que le frontend sait
+        # exploiter.
+        override.accent = "#D7D2FF"
+        override.full_clean()
+        for accent in ("#FFF", "#D7D2FF80"):
             override.accent = accent
-            override.full_clean()
+            with self.assertRaises(DjangoValidationError, msg=accent):
+                override.full_clean()
 
     # --- Sujets --------------------------------------------------------------
 

@@ -44,14 +44,22 @@ ESTIMATED_MINUTES_MAX = 32767
 
 
 def is_hex_color(value: str) -> bool:
-    """`#RGB`, `#RRGGBB` ou `#RRGGBBAA`."""
+    """`#RRGGBB` uniquement.
+
+    Le format court `#RGB` et le format alpha `#RRGGBBAA` ont été exclus :
+    rien dans l'app ne les produit (le sélecteur `<input type=color>` émet
+    toujours six chiffres) et le frontend ne sait pas les exploiter — son
+    évaluation de contraste n'accepte que six chiffres. Une valeur acceptée
+    ici mais illisible là-bas affichait « contraste impossible à vérifier »
+    pour une couleur pourtant valide côté API.
+    """
     if not isinstance(value, str):
         return False
     s = value.strip()
     if not s.startswith("#"):
         return False
     hex_part = s[1:]
-    if len(hex_part) not in (3, 6, 8):
+    if len(hex_part) != 6:
         return False
     try:
         int(hex_part, 16)
