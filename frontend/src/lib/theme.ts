@@ -9,18 +9,29 @@ function hasWindow() {
 /** `null` = absent ou invalide, ce qui veut dire « système ». */
 export function getStoredTheme(): "light" | "dark" | null {
   if (!hasWindow()) return null;
-  const v = window.localStorage.getItem(STORAGE_KEY);
-  if (v === "light" || v === "dark") return v;
-  return null;
+  // try/catch comme dans `accentColor.ts` : en navigation privée ou sous
+  // certaines politiques navigateur, la lecture lève — et ces fonctions sont
+  // appelées depuis des providers montés à la racine.
+  try {
+    const v = window.localStorage.getItem(STORAGE_KEY);
+    if (v === "light" || v === "dark") return v;
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function setStoredTheme(mode: ThemeMode) {
   if (!hasWindow()) return;
-  if (mode === "system") {
-    window.localStorage.removeItem(STORAGE_KEY);
-    return;
+  try {
+    if (mode === "system") {
+      window.localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(STORAGE_KEY, mode);
+  } catch {
+    // ignore
   }
-  window.localStorage.setItem(STORAGE_KEY, mode);
 }
 
 export function resolveTheme(mode: ThemeMode): "light" | "dark" {

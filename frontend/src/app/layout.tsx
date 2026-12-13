@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { ACCENT_COLOR_INIT_SCRIPT } from "@/lib/accentColor";
 import { AccentColorProvider } from "@/components/AccentColorProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { QueryProvider } from "@/lib/queryClient";
@@ -49,6 +50,15 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var m=localStorage.getItem("pp_theme");var d=m==="dark"||(m!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}`,
+          }}
+        />
+        {/* Même chose pour la couleur d'accent : appliquée avant le premier
+            rendu, sinon la page s'affiche en noir et blanc puis change de
+            couleur à l'hydratation. Le contenu est sérialisé depuis
+            `accentColor.ts` pour rester aligné sur la logique du module. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: ACCENT_COLOR_INIT_SCRIPT,
           }}
         />
       </head>
