@@ -51,6 +51,31 @@ class NextReviewStateTests(SimpleTestCase):
         self.assertEqual(update.level, 3)
         self.assertEqual(update.due_at, paris_due_at(now, 7))
 
+    def test_ladder_extends_beyond_thirty_days(self):
+        # Sans paliers au-delà de 30 jours, une carte acquise reviendrait tous
+        # les mois indéfiniment. L'échelle double : 60, 120 puis 240 jours.
+        now = timezone.now()
+        update = next_review_state(level=5, rating="know", due_at=now - timedelta(hours=1), now=now)
+        self.assertEqual(update.level, 6)
+        self.assertEqual(update.due_at, paris_due_at(now, 60))
+
+        update = next_review_state(level=6, rating="know", due_at=now - timedelta(hours=1), now=now)
+        self.assertEqual((update.level, update.due_at), (7, paris_due_at(now, 120)))
+
+    def test_ladder_tops_out_at_two_hundred_forty_days(self):
+        now = timezone.now()
+        update = next_review_state(level=8, rating="know", due_at=now - timedelta(hours=1), now=now)
+        self.assertEqual(update.level, 8)
+        self.assertEqual(update.due_at, paris_due_at(now, 240))
+
+    def test_failure_at_the_top_stays_proportionate(self):
+        # La chute de deux niveaux vaut aussi en haut de l'échelle : 240
+        # jours contre 60 — le même ratio qu'un oubli au niveau 5.
+        now = timezone.now()
+        update = next_review_state(level=8, rating="again", due_at=now - timedelta(hours=1), now=now)
+        self.assertEqual(update.level, 6)
+        self.assertEqual(update.due_at, paris_due_at(now, 60))
+
     def test_failure_at_low_level_bottoms_out_at_one(self):
         now = timezone.now()
         for level in (1, 2):

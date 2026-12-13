@@ -63,7 +63,7 @@ Le frontend consomme l’API via :
 Champs (principaux) :
 - `user` : FK vers `AUTH_USER_MODEL`.
 - `microarticle` : FK vers `content.models.MicroArticlePage`.
-- `srs_level` : entier 1..5 (niveau Leitner).
+- `srs_level` : entier 1..8 (niveau Leitner).
 - `due_at` : date/heure à laquelle la carte redevient « due ».
 - `last_reviewed_at` : dernière date de revue (nullable).
 - `reviews_count` : nombre de revues effectuées.
@@ -170,7 +170,7 @@ Leitner utilise des « boîtes » (niveaux) :
 - Niveau 5 → espacé
 
 Le principe MVP :
-- Une carte a un `level` (1..5)
+- Une carte a un `level` (1..8)
 - Après une revue, on calcule un `next_level` selon la note
 - On calcule une prochaine date `due_at` = dans `interval(next_level)` jours,
   **à 4 h du matin heure de Paris** (et non à l'heure exacte de la revue —
@@ -188,12 +188,24 @@ Dans ce repo (MVP), les intervalles sont **fixes** par niveau :
 - L3 : 7 jours
 - L4 : 14 jours
 - L5 : 30 jours
+- L6 : 60 jours
+- L7 : 120 jours
+- L8 : 240 jours (plafond)
 
-Référence code : `backend/learning/srs.py` (`LEITNER_INTERVAL_DAYS_BY_LEVEL`).
+L'échelle double à peu près à chaque palier (×2 à ×2,3). Sans les paliers 6
+à 8, une carte acquise revenait tous les 30 jours indéfiniment — des révisions
+inutiles qui découragent. Au-delà de 240 jours (~8 mois, l'horizon d'un
+semestre), un palier supplémentaire ne changerait rien : l'oubli même rare
+fera redescendre la carte. Choix non retenu : la croissance multiplicative
+sans plafond de niveau, qui exige de stocker l'intervalle par carte et de
+redéfinir la sanction « again » — complexité sans gain à cette échelle.
+
+Référence code : `backend/learning/srs.py` (`LEITNER_INTERVAL_DAYS_BY_LEVEL`,
+`SRS_MAX_LEVEL`).
 
 ### Règles de transition
 Notes (rating) :
-- `know` : la carte monte d’un niveau (+1), max 5
+- `know` : la carte monte d’un niveau (+1), max 8
 - `medium` : la carte reste au même niveau
 - `again` : la carte descend de **deux** niveaux (-2), min 1 — un oubli signe
   une mémoire défaillante ; avec -1, une carte niveau 5 ratée ne reviendrait
@@ -219,7 +231,7 @@ suivante quand la carte est revue **avant** son échéance (`due_at > now`) :
 
 - **Pas de promotion** : le niveau ne peut pas monter — la mémoire n’a pas
   été testée après un vrai intervalle. Sans cela, le mode « Tout » (`only_due=false`)
-  permettrait de promener tout un deck au niveau 5 en une seule séance.
+  permettrait de promener tout un deck au niveau maximal en une seule séance.
 - **Pas de report d’échéance** : la nouvelle échéance ne peut pas être plus
   tardive que l’échéance initialement prévue.
 - **Un échec reste sanctionné** : `again` fait descendre la carte et recalcule

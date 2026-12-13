@@ -31,12 +31,21 @@ class SRSUpdate:
     due_at: datetime
 
 
+# L'échelle double à peu près à chaque palier (×2 à ×2,3) et s'arrête à 240
+# jours : au-delà d'une rétention de 8 mois, la carte est acquise et son
+# oubli même rare la fera redescendre — un palier supplémentaire ne changerait
+# rien. Le plafond bas reste 1.
+SRS_MAX_LEVEL = 8
+
 LEITNER_INTERVAL_DAYS_BY_LEVEL: dict[int, int] = {
     1: 1,
     2: 3,
     3: 7,
     4: 14,
     5: 30,
+    6: 60,
+    7: 120,
+    8: 240,
 }
 
 
@@ -44,16 +53,16 @@ def next_leitner_state(*, level: int, rating: Rating, now=None) -> SRSUpdate:
     if now is None:
         now = timezone.now()
 
-    current = max(1, min(5, int(level)))
+    current = max(1, min(SRS_MAX_LEVEL, int(level)))
 
     if rating == "know":
-        next_level = min(5, current + 1)
+        next_level = min(SRS_MAX_LEVEL, current + 1)
     elif rating == "again":
         # Deux niveaux de sanction, pas un : un oubli signe une mémoire
-        # défaillante, pas un simple fléchissement — une carte niveau 5 qui ne
-        # redescendrait que d'un niveau ne reviendrait que dans 14 jours,
-        # bien trop tard. Le rejeu en fin de session offre déjà la
-        # re-exposition immédiate.
+        # défaillante, pas un simple fléchissement. La chute reste proportionnée
+        # en haut de l'échelle — niveau 8 vers 6 : 240 jours contre 60 — puis
+        # converge vite en cas d'échecs répétés. Le rejeu en fin de session
+        # offre déjà la re-exposition immédiate.
         next_level = max(1, current - 2)
     else:
         next_level = current
@@ -82,7 +91,7 @@ def next_review_state(*, level: int, rating: Rating, due_at: datetime, now=None)
     if due_at <= now:
         return update
 
-    current = max(1, min(5, int(level)))
+    current = max(1, min(SRS_MAX_LEVEL, int(level)))
     capped_level = min(update.level, current)
     interval_days = LEITNER_INTERVAL_DAYS_BY_LEVEL.get(capped_level, 1)
     capped_due_at = min(_due_at_after(interval_days=int(interval_days), now=now), due_at)
