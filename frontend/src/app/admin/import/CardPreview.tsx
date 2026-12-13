@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { sanitizeEditorialHtmlWithDom } from "@/lib/sanitizeHtml";
 import type { StreamBlock } from "@/lib/types";
 
+import { QuestionPreviewList } from "./QuestionPreview";
+
 /** Cibles éditoriales rappelées à l'écran ; l'import ne refuse pas au-delà. */
 const ANSWER_EXPRESS_TARGET = 350;
 const TAKEAWAY_TARGET = 200;
@@ -135,6 +137,8 @@ function CardBlock({ card, index }: { card: RawCard; index: number }) {
           </div>
         </div>
       ) : null}
+
+      <QuestionPreviewList raw={card.questions} />
 
       <button
         type="button"
