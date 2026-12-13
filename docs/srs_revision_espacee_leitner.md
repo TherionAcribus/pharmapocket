@@ -142,9 +142,21 @@ Payload JSON :
   - `know`
   - `medium`
   - `again`
+- `device_id` (optionnel) : identifiant stable de l'appareil, conservé dans
+  le journal
 
 Réponse :
 - même shape que `srs/next` (retourne la carte revue + état mis à jour).
+
+Effet de bord : chaque revue est **journalisée** dans `LearningEvent`
+(type `srs_reviewed`), dans la même transaction que la mise à jour de l'état.
+Le payload retient note, niveaux et échéances avant/après, plus deux drapeaux
+qui distinguent les revues ne testant pas la mémoire après un vrai intervalle :
+`introduction` (première revue de la carte) et `early` (revue avant échéance).
+C'est la seule trace détaillée — `CardSRSState` ne garde que la dernière
+note — et la matière première pour mesurer la rétention ou changer
+d'algorithme. Aucune lecture n'existe encore : l'exploitation (statistiques,
+badges) reste à construire.
 
 Implémentation : `backend/learning/views.py` (`SRSReviewView`).
 

@@ -44,14 +44,17 @@ class LessonProgress(models.Model):
 
 
 class LearningEvent(models.Model):
-    """Journal d'événements d'apprentissage — **table créée, jamais écrite**.
+    """Journal d'événements d'apprentissage.
 
-    Aucune vue, aucun serializer, aucune URL ne l'alimente ni ne la lit à ce
-    jour : elle est posée pour les évolutions prévues au cadrage (badges
-    déclenchés par événements, `quiz_scored`, `streak_day`, et la persistance
-    des réponses individuelles aux questions). Contrairement à
-    `LessonProgress.score_best/score_last`, dont le transport existe déjà, ces
-    usages demanderont un endpoint d'écriture dédié.
+    Alimenté à ce jour par un seul producteur : `SRSReviewView` y écrit un
+    `srs_reviewed` par revue, dans la même transaction que la mise à jour de
+    l'état — c'est la seule trace détaillée (l'état ne garde que la dernière
+    note) et la matière première pour mesurer la rétention ou changer
+    d'algorithme. Aucune lecture n'existe encore : l'exploitation (stats,
+    badges) reste à construire.
+
+    Les autres types prévus au cadrage (`quiz_scored`, `streak_day`, réponses
+    individuelles aux questions) demanderont un endpoint d'écriture dédié.
     """
 
     user = models.ForeignKey(

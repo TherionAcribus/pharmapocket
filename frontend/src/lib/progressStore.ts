@@ -368,3 +368,8 @@ export function exportProgressPayload(): {
   const state = readState();
   return { device_id: state.device_id, lessons: getPendingLessons() };
 }
+
+/** Identifiant stable de l'appareil, partagé avec le journal des revues. */
+export function getDeviceId(): string {
+  return readState().device_id;
+}

@@ -80,6 +80,7 @@ class SRSCountsSerializer(serializers.Serializer):
 class SRSReviewSerializer(serializers.Serializer):
     card_id = serializers.IntegerField(min_value=1)
     rating = serializers.ChoiceField(choices=["know", "medium", "again"])
+    device_id = serializers.CharField(required=False, allow_blank=True, max_length=64)
 
 
 class SRSStateSerializer(serializers.Serializer):

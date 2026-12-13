@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 from wagtail.models import Page, Site
 
-from learning.models import CardSRSState, LessonProgress
+from learning.models import CardSRSState, LearningEvent, LessonProgress
 from learning.srs import SRS_DUE_HOUR_LOCAL, next_review_state
 
 
@@ -213,6 +213,53 @@ class SrsApiTests(APITestCase):
 
     def _srs_state(self):
         return CardSRSState.objects.get(user=self.user, microarticle_id=self.card.id)
+
+    def test_review_is_journaled_as_learning_event(self):
+        """Chaque revue laisse une trace détaillée : l'état ne garde que la
+        dernière note, le journal est la seule matière pour mesurer la
+        rétention."""
+        self._review("know")
+
+        events = LearningEvent.objects.filter(user=self.user, type="srs_reviewed")
+        self.assertEqual(events.count(), 1)
+        event = events.get()
+        self.assertEqual(event.lesson_id, self.card.id)
+        self.assertEqual(event.device_id, "")
+        self.assertEqual(event.payload["rating"], "know")
+        self.assertEqual((event.payload["level_before"], event.payload["level_after"]), (1, 2))
+        self.assertTrue(event.payload["introduction"])
+        self.assertFalse(event.payload["early"])
+        self.assertEqual(event.payload["reviews_count"], 1)
+
+    def test_every_review_appends_one_event(self):
+        self._review("know")
+        self._review("medium")
+        self.assertEqual(
+            LearningEvent.objects.filter(user=self.user, type="srs_reviewed").count(),
+            2,
+        )
+
+    def test_early_review_is_flagged_in_the_journal(self):
+        """Les revues en avance ne testent pas la mémoire après un vrai
+        intervalle : sans le drapeau, elles fausseraient les statistiques."""
+        self._review("know")  # introduction — pas en avance
+        self._review("know")  # la carte n'est due que dans 3 jours : en avance
+
+        events = LearningEvent.objects.filter(user=self.user, type="srs_reviewed").order_by("id")
+        self.assertFalse(events[0].payload["early"])
+        self.assertTrue(events[1].payload["early"])
+        self.assertFalse(events[1].payload["introduction"])
+
+    def test_review_device_id_is_stored_when_sent(self):
+        resp = self.client.post(
+            "/api/v1/learning/srs/review/",
+            {"card_id": self.card.id, "rating": "know", "device_id": "device-test"},
+            format="json",
+            secure=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        event = LearningEvent.objects.get(user=self.user, type="srs_reviewed")
+        self.assertEqual(event.device_id, "device-test")
 
     def test_early_review_does_not_promote_nor_postpone(self):
         """« Réviser en avance » ne doit pas gonfler les niveaux : une carte

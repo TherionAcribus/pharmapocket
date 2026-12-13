@@ -13,7 +13,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import CardSRSState, LessonProgress
+from .models import CardSRSState, LearningEvent, LessonProgress
 from .serializers import (
     LessonProgressSerializer,
     LessonProgressUpdateSerializer,
@@ -559,6 +559,7 @@ class SRSReviewView(APIView):
                 .filter(user=request.user, microarticle_id=card_id)
                 .first()
             )
+            introduction = state is None or int(state.reviews_count or 0) == 0
             if state is None:
                 state = CardSRSState(
                     user=request.user,
@@ -569,6 +570,9 @@ class SRSReviewView(APIView):
 
             # Un état tout juste créé a `due_at == now` : la première revue
             # n'est jamais « en avance » et compte donc pleinement.
+            level_before = state.srs_level
+            due_at_before = state.due_at
+            early = now < state.due_at
             update = next_review_state(
                 level=state.srs_level,
                 rating=rating,
@@ -581,6 +585,30 @@ class SRSReviewView(APIView):
             state.reviews_count = int(state.reviews_count or 0) + 1
             state.last_rating = rating
             state.save()
+
+            # Journal de chaque revue, dans la même transaction que l'état :
+            # l'un ne va jamais sans l'autre. C'est la seule trace détaillée —
+            # l'état ne garde que la dernière note — et la matière première
+            # pour mesurer la rétention ou changer d'algorithme un jour. Les
+            # drapeaux `early` et `introduction` distinguent les revues qui ne
+            # testent pas la mémoire après un vrai intervalle : sans eux, les
+            # statistiques de réussite seraient faussées.
+            LearningEvent.objects.create(
+                user=request.user,
+                device_id=serializer.validated_data.get("device_id", ""),
+                type="srs_reviewed",
+                lesson=page,
+                payload={
+                    "rating": rating,
+                    "level_before": level_before,
+                    "level_after": update.level,
+                    "due_at_before": due_at_before.isoformat(),
+                    "due_at_after": update.due_at.isoformat(),
+                    "early": early,
+                    "introduction": introduction,
+                    "reviews_count": state.reviews_count,
+                },
+            )
 
         payload = {
             "card": MicroArticleCardSerializer(page).data,

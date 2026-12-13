@@ -1,4 +1,5 @@
 import { apiGet, apiJson, buildQuery, jsonBody } from "@/lib/api/client";
+import { getDeviceId } from "@/lib/progressStore";
 import type {
   LessonProgress,
   LessonProgressUpdate,
@@ -64,7 +65,13 @@ export async function postSrsReview(input: {
   card_id: number;
   rating: SrsRating;
 }): Promise<SrsNext> {
-  return apiJson<SrsNext>(`/api/v1/learning/srs/review/`, jsonBody("POST", input));
+  // L'appareil accompagne chaque revue : le journal serveur le conserve —
+  // même identifiant que le sync de progression, la page n'a pas à s'en
+  // occuper.
+  return apiJson<SrsNext>(
+    `/api/v1/learning/srs/review/`,
+    jsonBody("POST", { ...input, device_id: getDeviceId() })
+  );
 }
 
 // -----------------------------------------------------------------------------
