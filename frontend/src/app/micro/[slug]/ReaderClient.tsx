@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { useLoginHref } from "@/lib/authRedirect";
+import { useCardDecks } from "@/lib/queries/decks";
 import { useMe } from "@/lib/queries/session";
 import type { MicroArticleDetail } from "@/lib/types";
 
@@ -13,6 +14,7 @@ import { ReaderDetailsSheet } from "./reader/ReaderDetailsSheet";
 import { ReaderFooter } from "./reader/ReaderFooter";
 import { ReaderHeader, type ReaderMessage } from "./reader/ReaderHeader";
 import { readReturnToFromSession } from "./reader/readerSession";
+import { ReviewEnrollCta } from "./reader/ReviewEnrollCta";
 import { useSeeMoreSections } from "./reader/seeMoreSections";
 import { useDeckNavigation } from "./reader/useDeckNavigation";
 import { useCardActions, useLessonProgressTracking } from "./reader/useReaderCardState";
@@ -101,6 +103,26 @@ export default function ReaderClient({ data }: { data: MicroArticleDetail }) {
     showMessage,
     showLoginPrompt,
   });
+
+  // Pont lecture → révision : la question ne se pose que pour une fiche lue
+  // et pas déjà sauvegardée — inutile d'interroger l'appartenance sinon.
+  const { data: cardDecks } = useCardDecks(data.id, isLoggedIn && isRead && !saved);
+  const inAnyDeck = Boolean(cardDecks?.some((d) => d.is_member));
+  // `!saved` n'est pas redondant avec `!inAnyDeck` : une fois sauvegardée, la
+  // requête d'appartenance est désactivée et sa donnée n'est plus rafraîchie
+  // lors de l'invalidation — le cache dirait encore « aucun deck ».
+  const showEnrollCta = isLoggedIn && isRead && !saved && cardDecks != null && !inAnyDeck;
+
+  const [addingToReview, setAddingToReview] = React.useState(false);
+  const onAddToReview = React.useCallback(() => {
+    if (addingToReview) return;
+    setAddingToReview(true);
+    // Optimiste, cohérent avec l'étoile : si le serveur refuse, le message
+    // d'erreur de `toggleSaved` remplace celui-ci.
+    showMessage("Carte ajoutée à tes cartes à revoir.");
+    void toggleSaved("button").finally(() => setAddingToReview(false));
+  }, [addingToReview, showMessage, toggleSaved]);
+
   const { deck, positionText, goRelative, cardMotion } = useDeckNavigation({
     slug: data.slug,
     cardId: data.id,
@@ -182,6 +204,8 @@ export default function ReaderClient({ data }: { data: MicroArticleDetail }) {
             motion={cardMotion}
             onOpenDetails={() => setOpenDetails(true)}
           />
+
+          {showEnrollCta ? <ReviewEnrollCta adding={addingToReview} onAdd={onAddToReview} /> : null}
         </div>
       </main>
 

@@ -1,5 +1,28 @@
 # SRS (révision espacée) – doc technique
 
+## Entrée des cartes en révision
+
+Une carte entre en révision dès qu'elle appartient à **au moins un deck de
+l'utilisateur** (le scope par défaut `all_decks` couvre tous les decks, dont le
+deck par défaut). Deux chemins d'entrée, aucun automatique :
+
+- l'étoile « sauvegarder » (ou le double-tap) ajoute au **deck par défaut** ;
+- le sélecteur de decks (icône dossier / appui long sur l'étoile) permet tout
+  rangement explicite, y compris la copie d'un pack officiel entier.
+
+Le pont lecture → révision est matérialisé par une **bannière en fin de
+lecture** (`ReviewEnrollCta` dans le lecteur) : quand une fiche est marquée
+lue et n'appartient à aucun deck, elle propose « Ajouter à mes révisions » —
+un tap déclenche la même sauvegarde que l'étoile. Choix produit : pas d'ajout
+automatique à la lecture, car feuilleter `/discover` par curiosité ne vaut pas
+intention de mémoriser, et chaque lecture créerait une dette de révision.
+
+Sens inverse — révision d'une carte jamais lue : **accepté et voulu**. Les
+packs existent pour être copiés puis étudiés ; la micro-carte étant elle-même
+le contenu, la première revue d'une carte non lue est une première lecture
+valide, et l'échelle Leitner démarre au niveau 1 quoi qu'il arrive. Filtrer
+les non-lues viderait la file après chaque copie de pack.
+
 ## Objectif
 Mettre en place un système de **révision espacée (SRS)** pour les cartes (micro-articles), avec un MVP basé sur **Leitner**.
 
