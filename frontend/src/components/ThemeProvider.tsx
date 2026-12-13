@@ -2,14 +2,14 @@
 
 import * as React from "react";
 
-import { applyThemeToDocument, getStoredTheme } from "@/lib/theme";
+import { applyThemeToDocument, getStoredTheme, THEME_STORAGE_KEY } from "@/lib/theme";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     applyThemeToDocument(getStoredTheme() ?? "system");
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== "pp_theme") return;
+      if (e.key !== THEME_STORAGE_KEY) return;
       applyThemeToDocument(getStoredTheme() ?? "system");
     };
 

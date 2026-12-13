@@ -7,7 +7,7 @@ import {
   type Rgb,
 } from "./colorMath.ts";
 
-const STORAGE_KEY = "pp_accent_color";
+export const ACCENT_COLOR_STORAGE_KEY = "pp_accent_color";
 
 const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [0, 0, 0];
@@ -100,7 +100,7 @@ export function pickTextVariant(colorHex: string, mode: "light" | "dark"): strin
 export function getStoredAccentColor() {
   if (!hasWindow()) return null;
   try {
-    const v = window.localStorage.getItem(STORAGE_KEY);
+    const v = window.localStorage.getItem(ACCENT_COLOR_STORAGE_KEY);
     if (!v) return null;
     return normalizeHexColor(v);
   } catch {
@@ -113,7 +113,7 @@ export function setStoredAccentColor(colorHex: string) {
   if (!normalized) return;
   if (!hasWindow()) return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, normalized);
+    window.localStorage.setItem(ACCENT_COLOR_STORAGE_KEY, normalized);
   } catch {
     // ignore
   }
@@ -122,7 +122,7 @@ export function setStoredAccentColor(colorHex: string) {
 export function clearStoredAccentColor() {
   if (!hasWindow()) return;
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(ACCENT_COLOR_STORAGE_KEY);
   } catch {
     // ignore
   }

@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { useUpdateOfficialPackProgress } from "@/lib/queries/decks";
 import {
   SLIDE_TRANSITION_STORAGE_KEY,
+  readSlideTransitionPreferenceFromStorage,
+} from "@/lib/slideTransition";
+import {
   readAndClearPendingSlideDirectionFromSession,
   readDeckFromSession,
-  readSlideTransitionPreferenceFromStorage,
   writeDeckToSession,
   writePendingSlideDirectionToSession,
   type DeckState,

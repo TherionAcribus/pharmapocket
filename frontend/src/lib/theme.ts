@@ -1,4 +1,4 @@
-const STORAGE_KEY = "pp_theme";
+export const THEME_STORAGE_KEY = "pp_theme";
 
 export type ThemeMode = "light" | "dark" | "system";
 
@@ -13,7 +13,7 @@ export function getStoredTheme(): "light" | "dark" | null {
   // certaines politiques navigateur, la lecture lève — et ces fonctions sont
   // appelées depuis des providers montés à la racine.
   try {
-    const v = window.localStorage.getItem(STORAGE_KEY);
+    const v = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (v === "light" || v === "dark") return v;
     return null;
   } catch {
@@ -25,10 +25,10 @@ export function setStoredTheme(mode: ThemeMode) {
   if (!hasWindow()) return;
   try {
     if (mode === "system") {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(THEME_STORAGE_KEY);
       return;
     }
-    window.localStorage.setItem(STORAGE_KEY, mode);
+    window.localStorage.setItem(THEME_STORAGE_KEY, mode);
   } catch {
     // ignore
   }

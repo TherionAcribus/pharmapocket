@@ -14,12 +14,15 @@ import {
   setStoredAccentColor,
 } from "@/lib/accentColor";
 import type { LandingRedirectTarget, UserPreferences } from "@/lib/api/auth";
-import { applyThemeToDocument, getStoredTheme, setStoredTheme, type ThemeMode } from "@/lib/theme";
+import {
+  readSlideTransitionPreferenceFromStorage,
+  SLIDE_TRANSITION_STORAGE_KEY,
+  writeSlideTransitionPreferenceToStorage,
+} from "@/lib/slideTransition";
+import { applyThemeToDocument, getStoredTheme, setStoredTheme, THEME_STORAGE_KEY, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { useMe, usePatchPreferences, usePreferences } from "@/lib/queries/session";
 import * as React from "react";
-
-const SLIDE_TRANSITION_STORAGE_KEY = "pp_reader_slide_transition";
 
 const ACCENT_COLOR_PRESETS = [
   { id: "vert", label: "Vert", hex: "#008247" },
@@ -29,26 +32,6 @@ const ACCENT_COLOR_PRESETS = [
   { id: "orange", label: "Orange", hex: "#c2410c" },
   { id: "sarcelle", label: "Sarcelle", hex: "#0f766e" },
 ] as const;
-
-function readSlideTransitionPreferenceFromStorage() {
-  if (typeof window === "undefined") return true;
-  try {
-    const v = window.localStorage.getItem(SLIDE_TRANSITION_STORAGE_KEY);
-    if (v == null) return true;
-    return v === "1" || v === "true";
-  } catch {
-    return true;
-  }
-}
-
-function writeSlideTransitionPreferenceToStorage(next: boolean) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(SLIDE_TRANSITION_STORAGE_KEY, next ? "1" : "0");
-  } catch {
-    // ignore
-  }
-}
 
 export default function PreferencesPage() {
   const [hex, setHex] = React.useState(() => getStoredAccentColor() ?? "");
@@ -100,7 +83,7 @@ export default function PreferencesPage() {
 
   React.useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== "pp_theme") return;
+      if (e.key !== THEME_STORAGE_KEY) return;
       setThemeMode(getStoredTheme() ?? "system");
     };
     window.addEventListener("storage", onStorage);

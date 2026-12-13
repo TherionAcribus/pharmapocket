@@ -12,8 +12,6 @@ const DECK_STORAGE_KEY = "pharmapocket:lastDeck";
 const SLIDE_TRANSITION_PENDING_DIR_SESSION_KEY = "pp_reader_slide_dir";
 const RETURN_TO_STORAGE_KEY = "pp_reader:returnTo";
 
-export const SLIDE_TRANSITION_STORAGE_KEY = "pp_reader_slide_transition";
-
 export type DeckState = {
   slugs: string[];
   index: number;
@@ -70,17 +68,6 @@ export function readAndClearPendingSlideDirectionFromSession(): SlideDirection |
     return null;
   } catch {
     return null;
-  }
-}
-
-export function readSlideTransitionPreferenceFromStorage() {
-  if (typeof window === "undefined") return true;
-  try {
-    const v = window.localStorage.getItem(SLIDE_TRANSITION_STORAGE_KEY);
-    if (v == null) return true;
-    return v === "1" || v === "true";
-  } catch {
-    return true;
   }
 }
 

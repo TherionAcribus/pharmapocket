@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import {
+  ACCENT_COLOR_STORAGE_KEY,
   applyAccentColorToDocument,
   clearStoredAccentColor,
   getStoredAccentColor,
@@ -36,7 +37,7 @@ export function AccentColorProvider({ children }: { children: React.ReactNode })
     applyAccentColorToDocument(getStoredAccentColor());
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== "pp_accent_color") return;
+      if (e.key !== ACCENT_COLOR_STORAGE_KEY) return;
       applyAccentColorToDocument(getStoredAccentColor());
     };
 
