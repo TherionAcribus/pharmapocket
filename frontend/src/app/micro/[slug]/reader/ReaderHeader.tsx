@@ -152,7 +152,7 @@ export function ReaderHeader({
       </div>
 
       {message ? (
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2 text-xs text-muted-foreground">
+        <div role="status" className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2 text-xs text-muted-foreground">
           <span>{message.text}</span>
           {message.action ? (
             <Link

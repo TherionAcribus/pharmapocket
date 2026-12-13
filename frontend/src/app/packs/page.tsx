@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { ExploreTabs } from "@/components/ExploreTabs";
 import { MobileScaffold } from "@/components/MobileScaffold";
+import { Skeleton } from "@/components/ui/skeleton";
 import { mediaUrl } from "@/lib/mediaUrl";
 import { useOfficialPacks } from "@/lib/queries/decks";
 
@@ -22,7 +23,21 @@ export default function PacksPage() {
       ) : null}
 
       {isPending ? (
-        <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Chargement…</div>
+        <div aria-busy="true" className="grid gap-2">
+          <span className="sr-only">Chargement…</span>
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="rounded-xl border bg-card p-4">
+              <div className="flex items-start gap-3">
+                <Skeleton className="size-16 shrink-0 rounded-lg" />
+                <div className="min-w-0 flex-1">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="mt-2 h-3 w-3/4" />
+                  <Skeleton className="mt-2 h-2 w-1/3" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       ) : !packs.length ? (
         <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
           Aucun pack publié pour le moment.
@@ -41,7 +56,7 @@ export default function PacksPage() {
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-muted">
                     {src ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={src} alt="Cover" className="h-full w-full object-cover" />
+                      <img src={src} alt="" className="h-full w-full object-cover" />
                     ) : null}
                   </div>
 

@@ -15,6 +15,8 @@ import {
   LogOut as LogOutIcon,
   Menu as MenuIcon,
   Settings as SettingsIcon,
+  User as UserIcon,
+  UserPlus as UserPlusIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -159,7 +161,49 @@ export function MobileScaffold({
   };
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh bg-background md:pl-60">
+      <nav
+        aria-label="Navigation principale"
+        className="hidden md:flex fixed inset-y-0 left-0 z-20 w-60 flex-col border-r bg-background"
+      >
+        <div className="flex items-center gap-2 px-4 py-4">
+          <CrossIcon className="size-5 text-primary" />
+          <span className="text-sm font-semibold">PharmaPocket</span>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          {tabs.map((tab) => {
+            const active = isActivePath(pathname, tab);
+            const badge = tab.href === REVIEW_HREF && dueCount > 0 ? dueCount : 0;
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className={cn(
+                  "mx-2 flex items-center gap-3 rounded-md px-3 py-2 text-sm",
+                  active
+                    ? "bg-accent text-primary font-medium"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                )}
+                aria-current={active ? "page" : undefined}
+                aria-label={badge ? `${tab.label} (${badge} à revoir)` : undefined}
+              >
+                <tab.Icon className="size-4" />
+                <span className="truncate">{tab.label}</span>
+                {badge ? (
+                  <span
+                    aria-hidden="true"
+                    className="ml-auto rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold leading-4 text-primary-foreground"
+                  >
+                    {formatDueCount(badge)}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
       <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur">
         <div className="relative mx-auto flex h-12 w-full max-w-3xl items-center justify-between gap-2 px-2">
           <div className="flex items-center">
@@ -300,7 +344,7 @@ export function MobileScaffold({
                             href="/account"
                             className="flex items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent"
                           >
-                            <SettingsIcon className="size-4" />
+                            <UserIcon className="size-4" />
                             <span className="truncate">Compte</span>
                           </Link>
                         </SheetClose>
@@ -350,7 +394,7 @@ export function MobileScaffold({
                             href="/account/signup"
                             className="flex items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent"
                           >
-                            <LogInIcon className="size-4" />
+                            <UserPlusIcon className="size-4" />
                             <span className="truncate">Inscription</span>
                           </Link>
                         </SheetClose>
@@ -365,7 +409,7 @@ export function MobileScaffold({
           </div>
 
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="px-14 text-center text-sm font-semibold">{title}</div>
+            <h1 className="px-14 text-center text-sm font-semibold">{title}</h1>
           </div>
 
           <div className="flex items-center justify-end">{headerRight}</div>
@@ -374,7 +418,7 @@ export function MobileScaffold({
 
       <main
         className={cn(
-          "mx-auto w-full max-w-3xl px-4 py-4 pb-20",
+          "mx-auto w-full max-w-3xl px-4 py-4 pb-20 md:pb-8",
           contentClassName
         )}
       >
@@ -383,7 +427,7 @@ export function MobileScaffold({
 
       <nav
         aria-label="Navigation principale"
-        className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         <div className="mx-auto flex h-14 w-full max-w-3xl">
           {tabs.map((tab) => {

@@ -10,6 +10,7 @@ import { MicroCard } from "@/components/MicroCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   useCreateDeck,
   useDeckCards,
@@ -183,7 +184,34 @@ export default function CardsPage() {
   return (
     <MobileScaffold title="Mes cartes">
       {loading ? (
-        <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Chargement…</div>
+        <div aria-busy="true" className="space-y-4">
+          <span className="sr-only">Chargement…</span>
+
+          <div className="rounded-xl border bg-card p-4">
+            <Skeleton className="h-4 w-16" />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div key={index} className="rounded-xl border bg-card p-4">
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="mt-2 h-3 w-full" />
+                    <Skeleton className="mt-1.5 h-3 w-4/5" />
+                    <Skeleton className="mt-3 h-5 w-16 rounded-full" />
+                  </div>
+                  <Skeleton className="size-16 shrink-0 rounded-lg" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       ) : !isLoggedIn ? (
         <LoginCta>Connecte-toi pour voir tes cartes sauvegardées.</LoginCta>
       ) : error ? (

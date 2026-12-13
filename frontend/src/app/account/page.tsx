@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useRouter } from "next/navigation";
 
 import { MobileScaffold } from "@/components/MobileScaffold";
@@ -49,6 +50,7 @@ export default function AccountPage() {
 
   const [deletePassword, setDeletePassword] = React.useState("");
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
   const deleting = deleteAccountMutation.isPending;
 
   // Les champs éditables sont initialisés une fois, à l'arrivée des données :
@@ -122,19 +124,16 @@ export default function AccountPage() {
     if (!account || deleting) return;
     setDeleteError(null);
 
-    const ok = window.confirm(
-      "Supprimer définitivement ton compte ? Cette action est irréversible."
-    );
-    if (!ok) return;
-
     try {
       await deleteAccountMutation.mutateAsync({ password: deletePassword });
+      setDeleteOpen(false);
       await ensureCsrf();
       await authLogout().catch(() => {});
       await resetSessionCache(queryClient);
       router.push("/discover");
     } catch (e: unknown) {
       setDeleteError(toErrorMessage(e));
+      setDeleteOpen(false);
     }
   };
 
@@ -318,13 +317,42 @@ export default function AccountPage() {
             <Button
               type="button"
               variant="destructive"
-              onClick={confirmAndDeleteAccount}
+              onClick={() => setDeleteOpen(true)}
               disabled={deleting}
             >
               {deleting ? "Suppression…" : "Supprimer mon compte"}
             </Button>
           </div>
         </div>
+
+        <DialogPrimitive.Root open={deleteOpen} onOpenChange={setDeleteOpen}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/50" />
+            <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-background p-4 shadow-lg">
+              <DialogPrimitive.Title className="text-base font-semibold">
+                Supprimer le compte
+              </DialogPrimitive.Title>
+              <div className="mt-2 text-sm text-muted-foreground">
+                Supprimer définitivement ton compte ? Cette action est irréversible.
+              </div>
+              <div className="mt-4 flex justify-end gap-2">
+                <DialogPrimitive.Close asChild>
+                  <Button type="button" variant="outline" disabled={deleting}>
+                    Annuler
+                  </Button>
+                </DialogPrimitive.Close>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => void confirmAndDeleteAccount()}
+                  disabled={deleting}
+                >
+                  Supprimer
+                </Button>
+              </div>
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
       </div>
     </MobileScaffold>
   );

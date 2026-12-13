@@ -8,6 +8,7 @@ import { FilterSheet } from "@/components/FilterSheet";
 import { MicroCard } from "@/components/MicroCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useFeed, useReadStates } from "@/lib/queries/content";
 import { useMe } from "@/lib/queries/session";
 import { getLocalReadState } from "@/lib/progressStore";
@@ -192,7 +193,22 @@ export function FeedClient({
         ) : null}
 
         {isPending ? (
-          <div className="text-sm text-muted-foreground">Chargement…</div>
+          <div aria-busy="true" className="space-y-3">
+            <span className="sr-only">Chargement…</span>
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className="rounded-xl border bg-card p-4">
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="mt-2 h-3 w-full" />
+                    <Skeleton className="mt-1.5 h-3 w-4/5" />
+                    <Skeleton className="mt-3 h-5 w-16 rounded-full" />
+                  </div>
+                  <Skeleton className="size-16 shrink-0 rounded-lg" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : null}
 
         {!isPending && !items.length ? (

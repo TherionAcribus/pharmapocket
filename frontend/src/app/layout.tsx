@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AccentColorProvider } from "@/components/AccentColorProvider";
@@ -19,6 +19,13 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "PharmaPocket",
   description: "Microlearning pharmaceutique : fiches courtes et révision espacée.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#008247" },
+    { media: "(prefers-color-scheme: dark)", color: "#008247" },
+  ],
 };
 
 export default async function RootLayout({

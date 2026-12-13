@@ -13,9 +13,9 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-xl border bg-card p-4 space-y-3 text-center">
-        <div className="text-sm font-semibold">Une erreur est survenue</div>
+        <h1 className="text-sm font-semibold">Une erreur est survenue</h1>
         <p className="text-sm text-muted-foreground">
-          Quelque chose n&apos;a pas fonctionné comme prévu. Vous pouvez réessayer ou
+          Quelque chose n&apos;a pas fonctionné comme prévu. Tu peux réessayer ou
           revenir à l&apos;accueil.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">

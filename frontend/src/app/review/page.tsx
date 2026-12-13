@@ -10,6 +10,7 @@ import { MobileScaffold } from "@/components/MobileScaffold";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useDecks } from "@/lib/queries/decks";
 import { useMe } from "@/lib/queries/session";
@@ -426,7 +427,11 @@ export default function ReviewPage() {
         // Aucune carte à montrer : seul le chargement reste. Quand une carte
         // est déjà affichée, on la garde visible (estompée) pendant la
         // requête suivante plutôt que de faire clignoter l'écran.
-        <div className="text-sm text-muted-foreground">Chargement…</div>
+        <div aria-busy="true">
+          <span className="sr-only">Chargement…</span>
+          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="mt-3 h-24 w-full rounded-xl" />
+        </div>
       ) : !activeCard ? (
         <div className="space-y-3">
           {sessionCount > 0 ? (
@@ -534,7 +539,12 @@ export default function ReviewPage() {
   return (
     <MobileScaffold title="À revoir">
       {loadingUser ? (
-        <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Chargement…</div>
+        <div aria-busy="true" className="rounded-xl border bg-card p-4">
+          <span className="sr-only">Chargement…</span>
+          <Skeleton className="h-10 w-16" />
+          <Skeleton className="mt-2 h-3 w-40" />
+          <Skeleton className="mt-4 h-11 w-full" />
+        </div>
       ) : !isLoggedIn ? (
         <LoginCta>Connecte-toi pour lancer une session de révision.</LoginCta>
       ) : (
