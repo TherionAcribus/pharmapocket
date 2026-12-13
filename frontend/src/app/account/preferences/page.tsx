@@ -54,7 +54,6 @@ export default function PreferencesPage() {
   const landingRedirectEnabled = Boolean(preferences?.landing_redirect_enabled);
   const landingRedirectTarget: LandingRedirectTarget = preferences?.landing_redirect_target ?? "start";
   const preferencesLoading = isLoggedIn && preferencesPending;
-  const preferencesSaving = patchPreferencesMutation.isPending;
   const preferencesSaveError = patchPreferencesMutation.isError;
 
   const onSetHex = (next: string) => {
@@ -107,7 +106,10 @@ export default function PreferencesPage() {
   // valides partent — une frappe intermédiaire (« #f ») ne doit rien écrire,
   // et l'effacement passe par le bouton Réinitialiser. La comparaison avec la
   // valeur du compte évite les aller-retours redondants : la réponse du PATCH
-  // réécrit le cache et clôt la séquence.
+  // réécrit le cache et clôt la séquence. `accent_color` est exclue de la
+  // mise à jour optimiste (voir `usePatchPreferences`) : le cache ne bouge
+  // qu'au succès, et cet effet devient alors un no-op — pas de boucle, ni en
+  // cas d'échec puisque le cache reste intact.
   React.useEffect(() => {
     if (!isLoggedIn || !preferences) return;
     const normalized = normalizeHexColor(hex);
@@ -132,7 +134,7 @@ export default function PreferencesPage() {
   };
 
   const saveLandingRedirect = (input: Partial<{ enabled: boolean; target: LandingRedirectTarget }>) => {
-    if (!isLoggedIn || preferencesLoading || preferencesSaving) return;
+    if (!isLoggedIn || preferencesLoading) return;
     // PATCH partiel : seul le champ modifié part. Compléter avec la valeur
     // courante — lue dans des préférences pas encore chargées, donc repliée
     // sur les défauts — écrasait l'autre réglage : cocher la case pendant le
@@ -147,13 +149,13 @@ export default function PreferencesPage() {
 
   const newCardsPerDay = preferences?.srs_new_cards_per_day ?? 10;
   const saveNewCardsPerDay = (value: number) => {
-    if (!isLoggedIn || preferencesLoading || preferencesSaving) return;
+    if (!isLoggedIn || preferencesLoading) return;
     patchPreferencesMutation.mutate({ srs_new_cards_per_day: value });
   };
 
   const doseCardsPerDay = preferences?.dose_cards_per_day ?? 5;
   const saveDoseCardsPerDay = (value: number) => {
-    if (!isLoggedIn || preferencesLoading || preferencesSaving) return;
+    if (!isLoggedIn || preferencesLoading) return;
     patchPreferencesMutation.mutate({ dose_cards_per_day: value });
   };
 
@@ -296,7 +298,7 @@ export default function PreferencesPage() {
                   key={value}
                   type="button"
                   variant={newCardsPerDay === value ? "default" : "outline"}
-                  disabled={preferencesLoading || preferencesSaving}
+                  disabled={preferencesLoading}
                   onClick={() => saveNewCardsPerDay(value)}
                 >
                   {value}
@@ -320,7 +322,7 @@ export default function PreferencesPage() {
                   key={value}
                   type="button"
                   variant={doseCardsPerDay === value ? "default" : "outline"}
-                  disabled={preferencesLoading || preferencesSaving}
+                  disabled={preferencesLoading}
                   onClick={() => saveDoseCardsPerDay(value)}
                 >
                   {value}
@@ -341,13 +343,13 @@ export default function PreferencesPage() {
               htmlFor="landing-redirect-enabled"
               className={cn(
                 "mt-4 flex w-full items-center gap-3 rounded-lg border bg-background px-3 py-3 text-left",
-                preferencesLoading || preferencesSaving ? "opacity-60" : "cursor-pointer"
+                preferencesLoading ? "opacity-60" : "cursor-pointer"
               )}
             >
               <Checkbox
                 id="landing-redirect-enabled"
                 checked={landingRedirectEnabled}
-                disabled={preferencesLoading || preferencesSaving}
+                disabled={preferencesLoading}
                 onCheckedChange={(v) => saveLandingRedirect({ enabled: Boolean(v) })}
               />
               <div className="min-w-0 flex-1">
@@ -371,7 +373,7 @@ export default function PreferencesPage() {
                   key={key}
                   type="button"
                   variant={landingRedirectTarget === key ? "default" : "outline"}
-                  disabled={!landingRedirectEnabled || preferencesLoading || preferencesSaving}
+                  disabled={!landingRedirectEnabled || preferencesLoading}
                   onClick={() => saveLandingRedirect({ target: key })}
                 >
                   {label}
