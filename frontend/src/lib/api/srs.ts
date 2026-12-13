@@ -6,6 +6,7 @@ import type {
   SrsCounts,
   SrsNext,
   SrsRating,
+  SrsStreak,
   operations,
 } from "@/lib/types";
 
@@ -100,4 +101,8 @@ export async function importLessonProgress(input: {
     "/api/v1/learning/progress/import/",
     jsonBody("POST", input)
   );
+}
+
+export async function fetchSrsStreak(): Promise<SrsStreak> {
+  return apiGet<SrsStreak>(`/api/v1/learning/srs/streak/`);
 }

@@ -7,6 +7,7 @@ from .views import (
     SRSCountsView,
     SRSNextView,
     SRSReviewView,
+    SRSStreakView,
 )
 
 urlpatterns = [
@@ -16,4 +17,5 @@ urlpatterns = [
     path("srs/counts/", SRSCountsView.as_view(), name="srs-counts"),
     path("srs/next/", SRSNextView.as_view(), name="srs-next"),
     path("srs/review/", SRSReviewView.as_view(), name="srs-review"),
+    path("srs/streak/", SRSStreakView.as_view(), name="srs-streak"),
 ]

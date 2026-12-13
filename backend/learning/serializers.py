@@ -94,3 +94,11 @@ class SRSStateSerializer(serializers.Serializer):
 class SRSNextSerializer(serializers.Serializer):
     card = SRSCardField(allow_null=True)
     srs = SRSStateSerializer(allow_null=True)
+
+
+class SRSStreakSerializer(serializers.Serializer):
+    current = serializers.IntegerField(min_value=0)
+    longest = serializers.IntegerField(min_value=0)
+    today_done = serializers.BooleanField()
+    reviews_today = serializers.IntegerField(min_value=0)
+    last_review_on = serializers.DateField(allow_null=True)

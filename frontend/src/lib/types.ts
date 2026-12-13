@@ -767,6 +767,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/srs/streak/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Série de jours de révision, calculée à la demande depuis le journal.
+         *
+         *     Pas de cache ni de compteur dénormalisé : le calcul est une requête de
+         *     jours distincts sur un volume modeste, et la fraîcheur compte — la série
+         *     change à chaque revue.
+         */
+        get: operations["learning_srs_streak"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tags/": {
         parameters: {
             query?: never;
@@ -1757,6 +1780,14 @@ export interface components {
             reviews_count: number;
             last_rating?: string;
         };
+        SRSStreak: {
+            current: number;
+            longest: number;
+            today_done: boolean;
+            reviews_today: number;
+            /** Format: date */
+            last_review_on: string | null;
+        };
         /** @description POST /saved/ — `validated_data["page"]` est la fiche résolue. */
         SavedMicroArticleCreate: {
             slug: string;
@@ -1999,6 +2030,7 @@ export type SrsCounts = components['schemas']['SRSCounts'];
 export type SrsNext = components['schemas']['SRSNext'];
 export type SrsReview = components['schemas']['SRSReview'];
 export type SrsState = components['schemas']['SRSState'];
+export type SrsStreak = components['schemas']['SRSStreak'];
 export type SavedMicroArticleCreate = components['schemas']['SavedMicroArticleCreate'];
 export type SavedState = components['schemas']['SavedState'];
 export type SourceSearch = components['schemas']['SourceSearch'];
@@ -3547,6 +3579,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SRSNext"];
+                };
+            };
+        };
+    };
+    learning_srs_streak: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SRSStreak"];
                 };
             };
         };

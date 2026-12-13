@@ -41,6 +41,7 @@ export const queryKeys = {
   tags: (q: string | undefined, limit: number) => ["tags", q?.trim() || "", limit] as const,
 
   srsNext: (query: SrsNextQuery) => ["srs-next", query] as const,
+  srsStreak: ["srs-streak"] as const,
   srsCounts: (query: SrsCountsQuery) =>
     [
       "srs-counts",

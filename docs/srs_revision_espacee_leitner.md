@@ -330,3 +330,23 @@ Approche recommandée :
   - `frontend/src/lib/api.ts` (`fetchSrsNext`, `postSrsReview`)
   - `frontend/src/app/review/page.tsx`
   - `frontend/src/lib/types.ts`
+
+---
+
+## Série de jours (streak)
+
+Chaque revue étant journalisée (`LearningEvent`, type `srs_reviewed`), la
+série de jours se calcule à la demande — pas de compteur dénormalisé :
+
+- `GET /api/v1/learning/srs/streak/` → `current`, `longest`, `today_done`,
+  `reviews_today`, `last_review_on`.
+- Un **jour compte** dès la première revue du jour, au fuseau du serveur
+  (même choix documenté que le quota de nouvelles cartes).
+- La série courante est **vivante** si la dernière revue date d'aujourd'hui
+  ou d'hier : la journée en cours ne la tue pas tant qu'elle n'est pas finie.
+- `longest` survit aux interruptions : c'est le record, pas la série en cours.
+
+Implémentation : `backend/learning/streak.py` (`compute_streak`).
+Affichage : page `/review`, sur l'écran de démarrage et en bilan de session —
+cachée tant qu'elle est nulle (« 0 jour de suite » serait une punition sans
+information). Le frontend invalide la requête à chaque revue notée.

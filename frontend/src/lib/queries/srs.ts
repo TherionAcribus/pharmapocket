@@ -5,12 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchSrsCounts,
   fetchSrsNext,
+  fetchSrsStreak,
   postSrsReview,
   type SrsCountsQuery,
   type SrsNextQuery,
 } from "@/lib/api/srs";
 import { queryKeys } from "@/lib/queries/keys";
-import type { SrsCounts, SrsNext } from "@/lib/types";
+import type { SrsCounts, SrsNext, SrsStreak } from "@/lib/types";
 
 // -----------------------------------------------------------------------------
 // Révision (SRS)
@@ -48,6 +49,19 @@ export function useSrsCounts(query: SrsCountsQuery, enabled = true) {
 }
 
 /**
+ * Série de jours de révision. Pas de `staleTime` : la série change à chaque
+ * revue et la mutation l'invalide — autant ne servir que du frais.
+ */
+export function useSrsStreak(enabled = true) {
+  return useQuery<SrsStreak>({
+    queryKey: queryKeys.srsStreak,
+    queryFn: fetchSrsStreak,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
  * `POST /srs/review/` répond l'état de la carte *qu'on vient de noter*, pas la
  * suivante — la poser en cache sous `srs-next` resservait donc éternellement la
  * même carte. Seul le serveur peut désigner la suivante, puisque lui seul sait
@@ -64,8 +78,9 @@ export function useRateSrsCard() {
     mutationFn: postSrsReview,
     onSuccess: async () => {
       // Une note repousse l'échéance : tous les compteurs, tous scopes
-      // confondus, viennent de changer.
+      // confondus, viennent de changer — et la série de jours avec.
       void queryClient.invalidateQueries({ queryKey: ["srs-counts"] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.srsStreak });
       await queryClient.invalidateQueries({ queryKey: ["srs-next"] });
     },
   });

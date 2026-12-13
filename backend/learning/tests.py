@@ -625,3 +625,86 @@ class SrsApiTests(APITestCase):
             secure=True,
         )
         self.assertEqual(progress.status_code, 404)
+
+
+class StreakTests(APITestCase):
+    """Série de jours de révision, calculée depuis le journal."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="u1", email="u1@example.com", password="pw")
+        self.client.force_login(self.user)
+
+    def _review_event_at(self, when):
+        """Journalise une revue à l'instant donné (created_at est en
+        auto_now_add : il faut l'écrire après coup pour le fixer)."""
+        event = LearningEvent.objects.create(user=self.user, type="srs_reviewed", payload={})
+        LearningEvent.objects.filter(id=event.id).update(created_at=when)
+
+    def _days_ago(self, n: int):
+        # Retrancher exactement n fois 24 h conserve l'heure dans la journée :
+        # on atterrit toujours sur le n-ième jour calendaire précédent.
+        return timezone.now() - timedelta(days=n)
+
+    def _streak(self):
+        resp = self.client.get("/api/v1/learning/srs/streak/", secure=True)
+        self.assertEqual(resp.status_code, 200)
+        return resp.data
+
+    def test_no_review_yields_zero_streak(self):
+        data = self._streak()
+        self.assertEqual(
+            (data["current"], data["longest"], data["today_done"], data["reviews_today"]),
+            (0, 0, False, 0),
+        )
+        self.assertIsNone(data["last_review_on"])
+
+    def test_review_today_starts_the_streak(self):
+        self._review_event_at(timezone.now())
+        data = self._streak()
+        self.assertEqual((data["current"], data["longest"]), (1, 1))
+        self.assertTrue(data["today_done"])
+        self.assertEqual(data["reviews_today"], 1)
+
+    def test_consecutive_days_accumulate(self):
+        for n in (2, 1, 0):
+            self._review_event_at(self._days_ago(n))
+        data = self._streak()
+        self.assertEqual((data["current"], data["longest"]), (3, 3))
+
+    def test_several_reviews_same_day_count_once_but_sum_up(self):
+        self._review_event_at(timezone.now())
+        self._review_event_at(timezone.now())
+        data = self._streak()
+        self.assertEqual(data["current"], 1)
+        self.assertEqual(data["reviews_today"], 2)
+
+    def test_missing_today_does_not_kill_the_streak(self):
+        """La journée en cours n'est pas finie : tant qu'elle peut encore être
+        remplie, la série reste vivante — sinon elle punirait les habitués du
+        soir qui consultent le matin."""
+        for n in (2, 1):
+            self._review_event_at(self._days_ago(n))
+        data = self._streak()
+        self.assertEqual(data["current"], 2)
+        self.assertFalse(data["today_done"])
+
+    def test_gap_breaks_the_current_streak_but_not_the_record(self):
+        # Une série de trois jours, un trou, puis hier seul.
+        for n in (5, 4, 3):
+            self._review_event_at(self._days_ago(n))
+        self._review_event_at(self._days_ago(1))
+        data = self._streak()
+        self.assertEqual(data["current"], 1)
+        self.assertEqual(data["longest"], 3)
+
+    def test_dead_streak_is_zero(self):
+        self._review_event_at(self._days_ago(3))
+        data = self._streak()
+        self.assertEqual(data["current"], 0)
+        self.assertEqual(data["longest"], 1)
+
+    def test_unauthenticated_is_rejected(self):
+        self.client.logout()
+        resp = self.client.get("/api/v1/learning/srs/streak/", secure=True)
+        self.assertEqual(resp.status_code, 403)

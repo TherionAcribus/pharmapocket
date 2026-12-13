@@ -24,8 +24,10 @@ from .serializers import (
     SRSNextQuerySerializer,
     SRSNextSerializer,
     SRSReviewSerializer,
+    SRSStreakSerializer,
 )
 from .srs import next_review_state
+from .streak import compute_streak
 
 
 def _clamp_to_now(value: datetime | None, now: datetime) -> datetime | None:
@@ -622,3 +624,28 @@ class SRSReviewView(APIView):
         }
         out = SRSNextSerializer(payload)
         return Response(out.data)
+
+
+class SRSStreakView(APIView):
+    """Série de jours de révision, calculée à la demande depuis le journal.
+
+    Pas de cache ni de compteur dénormalisé : le calcul est une requête de
+    jours distincts sur un volume modeste, et la fraîcheur compte — la série
+    change à chaque revue.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(operation_id="learning_srs_streak", responses=SRSStreakSerializer)
+    def get(self, request):
+        streak = compute_streak(request.user)
+        serializer = SRSStreakSerializer(
+            {
+                "current": streak.current,
+                "longest": streak.longest,
+                "today_done": streak.today_done,
+                "reviews_today": streak.reviews_today,
+                "last_review_on": streak.last_review_on,
+            }
+        )
+        return Response(serializer.data)

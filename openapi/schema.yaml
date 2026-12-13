@@ -1614,6 +1614,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/SRSNext'
           description: ''
+  /api/v1/learning/srs/streak/:
+    get:
+      operationId: learning_srs_streak
+      description: |-
+        Série de jours de révision, calculée à la demande depuis le journal.
+
+        Pas de cache ni de compteur dénormalisé : le calcul est une requête de
+        jours distincts sur un volume modeste, et la fraîcheur compte — la série
+        change à chaque revue.
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SRSStreak'
+          description: ''
   /api/v1/tags/:
     get:
       operationId: tag_list
@@ -3534,6 +3554,30 @@ components:
       - due_at
       - level
       - reviews_count
+    SRSStreak:
+      type: object
+      properties:
+        current:
+          type: integer
+          minimum: 0
+        longest:
+          type: integer
+          minimum: 0
+        today_done:
+          type: boolean
+        reviews_today:
+          type: integer
+          minimum: 0
+        last_review_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - current
+      - last_review_on
+      - longest
+      - reviews_today
+      - today_done
     SavedMicroArticleCreate:
       type: object
       description: POST /saved/ — `validated_data["page"]` est la fiche résolue.

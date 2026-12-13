@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown as ChevronDownIcon, SlidersHorizontal as SlidersIcon } from "lucide-react";
+import { ChevronDown as ChevronDownIcon, Flame as FlameIcon, SlidersHorizontal as SlidersIcon } from "lucide-react";
 
 import { LoginCta } from "@/components/LoginCta";
 import { RichText } from "@/components/RichText";
@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useDecks } from "@/lib/queries/decks";
 import { useMe } from "@/lib/queries/session";
-import { useRateSrsCard, useSrsCounts, useSrsNext } from "@/lib/queries/srs";
+import { useRateSrsCard, useSrsCounts, useSrsNext, useSrsStreak } from "@/lib/queries/srs";
 import {
   availableCount,
   newCardsBacklog,
@@ -30,7 +30,7 @@ import {
   type ReviewSessionState,
 } from "@/lib/reviewSession";
 import type { SrsNextQuery, SrsScope } from "@/lib/api/srs";
-import type { SrsNext, SrsRating } from "@/lib/types";
+import type { SrsNext, SrsRating, SrsStreak } from "@/lib/types";
 
 /**
  * Réglages d'une session. Regroupés en un seul état parce qu'ils changent
@@ -52,6 +52,27 @@ const DEFAULT_FILTERS: Filters = {
   deckId: null,
   onlyDue: REVIEW_DEFAULT_ONLY_DUE,
 };
+
+/**
+ * La série de jours, en une ligne. Cachée tant qu'elle est nulle — afficher
+ * « 0 jour de suite » serait une punition sans information. La flamme ne
+ * s'allume que quand la revue du jour est faite : c'est l'objectif du jour,
+ * pas un ornement.
+ */
+function StreakLine({ streak, className }: { streak: SrsStreak; className?: string }) {
+  if (!streak.current) return null;
+  return (
+    <div className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
+      <FlameIcon
+        className={cn("size-3.5 shrink-0", streak.today_done ? "fill-orange-500 text-orange-500" : "")}
+      />
+      <span>
+        {streak.current} {pluralize(streak.current, "jour")} de suite
+        {streak.today_done ? " · revue du jour faite" : " — une revue aujourd’hui pour la continuer"}
+      </span>
+    </div>
+  );
+}
 
 export default function ReviewPage() {
   const { data: me, isPending: loadingUser } = useMe();
@@ -109,6 +130,7 @@ export default function ReviewPage() {
     { scope, deck_id: scope === "deck" ? deckId : undefined },
     countsEnabled
   );
+  const { data: streak } = useSrsStreak(isLoggedIn);
 
   const available = availableCount(counts);
   const laterCount = counts?.later ?? 0;
@@ -360,6 +382,8 @@ export default function ReviewPage() {
         </div>
       ) : null}
 
+      {streak ? <StreakLine streak={streak} className="mt-2" /> : null}
+
       <Button
         type="button"
         className="mt-4 h-11 w-full text-base"
@@ -461,6 +485,7 @@ export default function ReviewPage() {
                   {session.ratingCounts.again ? <div>À revoir : {session.ratingCounts.again}</div> : null}
                 </div>
               ) : null}
+              {streak ? <StreakLine streak={streak} className="mt-2" /> : null}
             </div>
           ) : (
             <div className="text-sm text-muted-foreground">
