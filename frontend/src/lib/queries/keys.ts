@@ -43,6 +43,7 @@ export const queryKeys = {
   srsNext: (query: SrsNextQuery) => ["srs-next", query] as const,
   srsStreak: ["srs-streak"] as const,
   dailyDose: ["daily-dose"] as const,
+  srsRetention: (scope: "user" | "all") => ["srs-retention", scope] as const,
   srsCounts: (query: SrsCountsQuery) =>
     [
       "srs-counts",

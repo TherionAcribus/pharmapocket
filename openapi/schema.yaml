@@ -1608,6 +1608,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/SRSNext'
           description: ''
+  /api/v1/learning/srs/retention/:
+    get:
+      operationId: learning_srs_retention
+      description: |-
+        Statistiques de rétention calculées depuis le journal des revues.
+
+        `?scope=all` agrège tous les utilisateurs pour le calibrage de l'échelle —
+        réservé au staff : la rétention des autres n'est pas l'affaire d'un
+        utilisateur ordinaire. Le calcul partagé vit dans `retention.py`.
+      parameters:
+      - in: query
+        name: scope
+        schema:
+          type: string
+          enum:
+          - all
+          - user
+        description: '`all` agrège tous les utilisateurs (staff uniquement).'
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetentionReport'
+          description: ''
   /api/v1/learning/srs/review/:
     post:
       operationId: learning_srs_review
@@ -3520,6 +3549,105 @@ components:
       - id
       - sort_order
       - text
+    RetentionDistribution:
+      type: object
+      properties:
+        level:
+          type: integer
+        interval_days:
+          type: integer
+          nullable: true
+        cards:
+          type: integer
+          minimum: 0
+      required:
+      - cards
+      - interval_days
+      - level
+    RetentionLevel:
+      type: object
+      properties:
+        level:
+          type: integer
+        interval_days:
+          type: integer
+          nullable: true
+        tests:
+          type: integer
+          minimum: 0
+        remembered:
+          type: integer
+          minimum: 0
+        forgotten:
+          type: integer
+          minimum: 0
+        rate:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - forgotten
+      - interval_days
+      - level
+      - rate
+      - remembered
+      - tests
+    RetentionReport:
+      type: object
+      properties:
+        scope:
+          type: string
+        reviews_total:
+          type: integer
+          minimum: 0
+        true_tests:
+          type: integer
+          minimum: 0
+        remembered:
+          type: integer
+          minimum: 0
+        forgotten:
+          type: integer
+          minimum: 0
+        retention_rate:
+          type: number
+          format: double
+          nullable: true
+        retention_rate_30d:
+          type: number
+          format: double
+          nullable: true
+        true_tests_30d:
+          type: integer
+          minimum: 0
+        introduction_total:
+          type: integer
+          minimum: 0
+        introduction_rate:
+          type: number
+          format: double
+          nullable: true
+        by_level:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionLevel'
+        levels_distribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionDistribution'
+      required:
+      - by_level
+      - forgotten
+      - introduction_rate
+      - introduction_total
+      - levels_distribution
+      - remembered
+      - retention_rate
+      - retention_rate_30d
+      - reviews_total
+      - scope
+      - true_tests
+      - true_tests_30d
     SRSCounts:
       type: object
       properties:

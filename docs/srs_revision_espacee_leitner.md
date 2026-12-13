@@ -350,3 +350,41 @@ Implémentation : `backend/learning/streak.py` (`compute_streak`).
 Affichage : page `/review`, sur l'écran de démarrage et en bilan de session —
 cachée tant qu'elle est nulle (« 0 jour de suite » serait une punition sans
 information). Le frontend invalide la requête à chaque revue notée.
+
+---
+
+## Statistiques de rétention
+
+Le journal `srs_reviewed` est enfin **lu** : `backend/learning/retention.py`
+(`compute_retention`) calcule à la demande — même philosophie que le streak —
+et `GET /api/v1/learning/srs/retention/` l'expose.
+
+Définitions centrales :
+
+- un **vrai test** est une revue ni `introduction` ni `early` — seule elle
+  mesure la mémoire après un intervalle complet. Les premières revues mesurent
+  la difficulté initiale du contenu, les revues en avance ne laissent pas
+  l'oubli se produire : les inclure fausserait tout ;
+- **retenue** = `know` ou `medium` (le contenu a été retrouvé, même
+  péniblement — convention identique à Anki) ; **oubliée** = `again` ;
+- la **rétention par niveau** (`by_level`, avec `interval_days` pour éviter
+  au client de dupliquer l'échelle) est le verdict de calibrage : une chute
+  marquée en haut de l'échelle signifierait que 60/120/240 jours sont trop
+  longs, une rétention proche de 100 % en bas que les courts intervalles
+  sont trop prudents.
+
+`?scope=all` agrège tous les utilisateurs — réservé au staff (403 sinon) :
+c'est la vue de calibrage, la volumétrie d'un seul utilisateur étant trop
+faible pour conclure. Les taux sont `null` (et non 0) quand il n'y a rien à
+mesurer : un écran honnête distingue « pas encore de données » de « 0 % ».
+
+Affichage : page `/stats` (lien depuis l'écran de démarrage de `/review`) —
+taux global avec la fenêtre 30 jours, rétention par intervalle, réussite des
+premières revues, distribution actuelle du vivier par niveau, et pour le
+staff la section agrégée. Chaque note invalide la requête.
+
+Limitation documentée du calcul : agrégation en Python sur le journal, non
+en SQL sur champs JSON — lisibilité d'abord, le volume (quelques dizaines de
+revues/jour/utilisateur) le permet largement ; si l'agrégé `scope=all`
+grandit au-delà, la frontière de `compute_retention` est le bon endroit pour
+optimiser.

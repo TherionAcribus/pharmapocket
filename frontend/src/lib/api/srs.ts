@@ -2,6 +2,7 @@ import { apiGet, apiJson, buildQuery, jsonBody } from "@/lib/api/client";
 import { getDeviceId } from "@/lib/progressStore";
 import type {
   DailyDose,
+  RetentionReport,
   LessonProgress,
   LessonProgressUpdate,
   SrsCounts,
@@ -110,4 +111,8 @@ export async function fetchSrsStreak(): Promise<SrsStreak> {
 
 export async function fetchDailyDose(): Promise<DailyDose> {
   return apiGet<DailyDose>(`/api/v1/learning/dose/`);
+}
+
+export async function fetchSrsRetention(scope: "user" | "all" = "user"): Promise<RetentionReport> {
+  return apiGet<RetentionReport>(`/api/v1/learning/srs/retention/${buildQuery({ scope })}`);
 }

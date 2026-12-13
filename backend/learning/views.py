@@ -8,7 +8,7 @@ from content.serializers.inputs import ReadStateQuerySerializer
 from django.db import transaction
 from django.db.models.functions import TruncDate
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -17,6 +17,7 @@ from rest_framework.views import APIView
 from .models import CardSRSState, LearningEvent, LessonProgress
 from .serializers import (
     DailyDoseSerializer,
+    RetentionReportSerializer,
     LessonProgressSerializer,
     LessonProgressUpdateSerializer,
     ProgressImportResponseSerializer,
@@ -29,6 +30,7 @@ from .serializers import (
     SRSStreakSerializer,
 )
 from .srs import next_review_state
+from .retention import compute_retention
 from .streak import compute_streak
 
 
@@ -712,6 +714,72 @@ class DailyDoseView(APIView):
             {
                 "target": int(getattr(request.user, "dose_cards_per_day", 5)),
                 "done": done,
+            }
+        )
+        return Response(serializer.data)
+
+
+class SRSRetentionView(APIView):
+    """Statistiques de rétention calculées depuis le journal des revues.
+
+    `?scope=all` agrège tous les utilisateurs pour le calibrage de l'échelle —
+    réservé au staff : la rétention des autres n'est pas l'affaire d'un
+    utilisateur ordinaire. Le calcul partagé vit dans `retention.py`.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="learning_srs_retention",
+        parameters=[
+            OpenApiParameter(
+                name="scope",
+                type=str,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                enum=["user", "all"],
+                description="`all` agrège tous les utilisateurs (staff uniquement).",
+            )
+        ],
+        responses=RetentionReportSerializer,
+    )
+    def get(self, request):
+        scope = request.query_params.get("scope", "user")
+        if scope == "all":
+            if not request.user.is_staff:
+                return Response(
+                    {"detail": "scope=all est réservé au staff."},
+                    status=403,
+                )
+            report = compute_retention(user=None)
+        else:
+            report = compute_retention(user=request.user)
+
+        rows = [
+            {
+                "level": row.level,
+                "interval_days": row.interval_days,
+                "tests": row.tests,
+                "remembered": row.remembered,
+                "forgotten": row.forgotten,
+                "rate": row.rate,
+            }
+            for row in report.by_level
+        ]
+        serializer = RetentionReportSerializer(
+            {
+                "scope": report.scope,
+                "reviews_total": report.reviews_total,
+                "true_tests": report.true_tests,
+                "remembered": report.remembered,
+                "forgotten": report.forgotten,
+                "retention_rate": report.retention_rate,
+                "retention_rate_30d": report.retention_rate_30d,
+                "true_tests_30d": report.true_tests_30d,
+                "introduction_total": report.introduction_total,
+                "introduction_rate": report.introduction_rate,
+                "by_level": rows,
+                "levels_distribution": report.levels_distribution,
             }
         )
         return Response(serializer.data)

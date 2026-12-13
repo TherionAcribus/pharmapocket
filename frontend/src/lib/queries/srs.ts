@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   fetchDailyDose,
+  fetchSrsRetention,
   fetchSrsCounts,
   fetchSrsNext,
   fetchSrsStreak,
@@ -12,7 +13,7 @@ import {
   type SrsNextQuery,
 } from "@/lib/api/srs";
 import { queryKeys } from "@/lib/queries/keys";
-import type { DailyDose, SrsCounts, SrsNext, SrsStreak } from "@/lib/types";
+import type { DailyDose, RetentionReport, SrsCounts, SrsNext, SrsStreak } from "@/lib/types";
 
 // -----------------------------------------------------------------------------
 // Révision (SRS)
@@ -78,6 +79,20 @@ export function useDailyDose(enabled = true) {
 }
 
 /**
+ * Statistiques de rétention : écran dédié consulté occasionnellement, pas
+ * badge en vol permanent — un `staleTime` franc suffit, chaque notation
+ * invalide de toute façon la clé `user` (voir `useRateSrsCard`).
+ */
+export function useSrsRetention(scope: "user" | "all" = "user", enabled = true) {
+  return useQuery<RetentionReport>({
+    queryKey: queryKeys.srsRetention(scope),
+    queryFn: () => fetchSrsRetention(scope),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
  * `POST /srs/review/` répond l'état de la carte *qu'on vient de noter*, pas la
  * suivante — la poser en cache sous `srs-next` resservait donc éternellement la
  * même carte. Seul le serveur peut désigner la suivante, puisque lui seul sait
@@ -97,6 +112,8 @@ export function useRateSrsCard() {
       // confondus, viennent de changer — et la série de jours avec.
       void queryClient.invalidateQueries({ queryKey: ["srs-counts"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.srsStreak });
+      // Chaque note est une mesure de rétention de plus.
+      void queryClient.invalidateQueries({ queryKey: ["srs-retention"] });
       await queryClient.invalidateQueries({ queryKey: ["srs-next"] });
     },
   });

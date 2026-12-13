@@ -384,6 +384,12 @@ export default function ReviewPage() {
 
       {streak ? <StreakLine streak={streak} className="mt-2" /> : null}
 
+      <div className="mt-2 text-xs text-muted-foreground">
+        <Link href="/stats" className="underline underline-offset-2">
+          Voir tes statistiques de rétention
+        </Link>
+      </div>
+
       <Button
         type="button"
         className="mt-4 h-11 w-full text-base"

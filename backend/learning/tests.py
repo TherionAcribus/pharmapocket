@@ -854,3 +854,129 @@ class DailyDoseTests(APITestCase):
         self.client.logout()
         resp = self.client.get("/api/v1/learning/dose/", secure=True)
         self.assertEqual(resp.status_code, 403)
+
+
+class RetentionTests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="u1", email="u1@example.com", password="pw")
+        self.client.force_login(self.user)
+
+    def _review(self, rating="know", *, introduction=False, early=False, level_before=1,
+                user=None, when=None):
+        event = LearningEvent.objects.create(
+            user=user or self.user,
+            type="srs_reviewed",
+            payload={
+                "rating": rating,
+                "level_before": level_before,
+                "level_after": level_before + 1,
+                "early": early,
+                "introduction": introduction,
+                "reviews_count": 1,
+            },
+        )
+        if when is not None:
+            LearningEvent.objects.filter(id=event.id).update(created_at=when)
+        return event
+
+    def _report(self, query=""):
+        resp = self.client.get(f"/api/v1/learning/srs/retention/{query}", secure=True)
+        self.assertEqual(resp.status_code, 200)
+        return resp.data
+
+    def test_empty_report_is_honest_nulls(self):
+        data = self._report()
+        self.assertEqual(data["reviews_total"], 0)
+        self.assertIsNone(data["retention_rate"])
+        self.assertIsNone(data["retention_rate_30d"])
+        self.assertIsNone(data["introduction_rate"])
+        self.assertEqual(data["by_level"], [])
+
+    def test_introductions_and_early_reviews_are_not_tests(self):
+        self._review("again", introduction=True)
+        self._review("again", early=True)
+        self._review("know")
+        data = self._report()
+        self.assertEqual(data["reviews_total"], 3)
+        self.assertEqual(data["true_tests"], 1)
+        # L'échec en introduction ne plombe pas la rétention mesurée.
+        self.assertEqual(data["retention_rate"], 1.0)
+
+    def test_again_counts_as_forgetting_know_and_medium_as_remembered(self):
+        self._review("know")
+        self._review("medium")
+        self._review("again")
+        data = self._report()
+        self.assertEqual((data["remembered"], data["forgotten"]), (2, 1))
+        self.assertAlmostEqual(data["retention_rate"], 2 / 3)
+
+    def test_by_level_buckets_with_intervals(self):
+        self._review("know", level_before=5)
+        self._review("again", level_before=5)
+        self._review("know", level_before=1)
+        data = self._report()
+        rows = {row["level"]: row for row in data["by_level"]}
+        self.assertEqual(rows[5]["tests"], 2)
+        self.assertEqual(rows[5]["remembered"], 1)
+        self.assertEqual(rows[5]["interval_days"], 30)
+        self.assertEqual(rows[1]["interval_days"], 1)
+        self.assertAlmostEqual(rows[1]["rate"], 1.0)
+
+    def test_30d_window_excludes_old_reviews(self):
+        self._review("again", when=timezone.now() - timedelta(days=40))
+        self._review("know")
+        data = self._report()
+        # La rétention globale intègre le vieil échec, pas celle des 30 jours.
+        self.assertAlmostEqual(data["retention_rate"], 0.5)
+        self.assertEqual(data["retention_rate_30d"], 1.0)
+        self.assertEqual(data["true_tests_30d"], 1)
+
+    def test_introduction_rate_is_tracked_separately(self):
+        self._review("know", introduction=True)
+        self._review("again", introduction=True)
+        data = self._report()
+        self.assertEqual(data["introduction_total"], 2)
+        self.assertAlmostEqual(data["introduction_rate"], 0.5)
+
+    def test_scope_all_forbidden_for_regular_users(self):
+        resp = self.client.get("/api/v1/learning/srs/retention/?scope=all", secure=True)
+        self.assertEqual(resp.status_code, 403)
+
+    def test_scope_all_aggregates_across_users_for_staff(self):
+        User = get_user_model()
+        staff = User.objects.create_user(
+            username="staff", email="s@example.com", password="pw", is_staff=True
+        )
+        other = User.objects.create_user(username="u2", email="u2@example.com", password="pw")
+        self._review("know")
+        self._review("again", user=other)
+        self.client.force_login(staff)
+        data = self._report("?scope=all")
+        self.assertEqual(data["scope"], "all")
+        self.assertEqual(data["true_tests"], 2)
+        self.assertAlmostEqual(data["retention_rate"], 0.5)
+
+    def test_levels_distribution_reflects_current_states(self):
+        from content.models import MicroArticleIndexPage, MicroArticlePage
+        from wagtail.models import Page
+
+        root = Page.get_first_root_node()
+        index = MicroArticleIndexPage(title="Micro", slug="micro-ret")
+        root.add_child(instance=index)
+        index.save_revision().publish()
+        page = MicroArticlePage(title="C", slug="c-ret", answer_express="…")
+        index.add_child(instance=page)
+        page.save_revision().publish()
+        from .models import CardSRSState
+
+        CardSRSState.objects.create(user=self.user, microarticle=page, srs_level=6)
+        data = self._report()
+        dist = {row["level"]: row for row in data["levels_distribution"]}
+        self.assertEqual(dist[6]["cards"], 1)
+        self.assertEqual(dist[6]["interval_days"], 60)
+
+    def test_unauthenticated_is_rejected(self):
+        self.client.logout()
+        resp = self.client.get("/api/v1/learning/srs/retention/", secure=True)
+        self.assertEqual(resp.status_code, 403)

@@ -774,6 +774,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/srs/retention/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Statistiques de rétention calculées depuis le journal des revues.
+         *
+         *     `?scope=all` agrège tous les utilisateurs pour le calibrage de l'échelle —
+         *     réservé au staff : la rétention des autres n'est pas l'affaire d'un
+         *     utilisateur ordinaire. Le calcul partagé vit dans `retention.py`.
+         */
+        get: operations["learning_srs_retention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/srs/review/": {
         parameters: {
             query?: never;
@@ -1784,6 +1807,37 @@ export interface components {
             sort_order: number;
             detail_card: components["schemas"]["SubjectRecapCard"] | null;
         };
+        RetentionDistribution: {
+            level: number;
+            interval_days: number | null;
+            cards: number;
+        };
+        RetentionLevel: {
+            level: number;
+            interval_days: number | null;
+            tests: number;
+            remembered: number;
+            forgotten: number;
+            /** Format: double */
+            rate: number | null;
+        };
+        RetentionReport: {
+            scope: string;
+            reviews_total: number;
+            true_tests: number;
+            remembered: number;
+            forgotten: number;
+            /** Format: double */
+            retention_rate: number | null;
+            /** Format: double */
+            retention_rate_30d: number | null;
+            true_tests_30d: number;
+            introduction_total: number;
+            /** Format: double */
+            introduction_rate: number | null;
+            by_level: components["schemas"]["RetentionLevel"][];
+            levels_distribution: components["schemas"]["RetentionDistribution"][];
+        };
         SRSCounts: {
             due: number;
             new: number;
@@ -2056,6 +2110,9 @@ export type QuestionPayload = components['schemas']['QuestionPayload'];
 export type ReadStateMap = components['schemas']['ReadStateMap'];
 export type ReadStateQuery = components['schemas']['ReadStateQuery'];
 export type RecapPoint = components['schemas']['RecapPoint'];
+export type RetentionDistribution = components['schemas']['RetentionDistribution'];
+export type RetentionLevel = components['schemas']['RetentionLevel'];
+export type RetentionReport = components['schemas']['RetentionReport'];
 export type SrsCounts = components['schemas']['SRSCounts'];
 export type SrsNext = components['schemas']['SRSNext'];
 export type SrsReview = components['schemas']['SRSReview'];
@@ -3603,6 +3660,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SRSNext"];
+                };
+            };
+        };
+    };
+    learning_srs_retention: {
+        parameters: {
+            query?: {
+                /** @description `all` agrège tous les utilisateurs (staff uniquement). */
+                scope?: "all" | "user";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionReport"];
                 };
             };
         };

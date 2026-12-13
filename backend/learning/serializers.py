@@ -107,3 +107,33 @@ class SRSStreakSerializer(serializers.Serializer):
 class DailyDoseSerializer(serializers.Serializer):
     target = serializers.IntegerField(min_value=1)
     done = serializers.IntegerField(min_value=0)
+
+
+class RetentionLevelSerializer(serializers.Serializer):
+    level = serializers.IntegerField()
+    interval_days = serializers.IntegerField(allow_null=True)
+    tests = serializers.IntegerField(min_value=0)
+    remembered = serializers.IntegerField(min_value=0)
+    forgotten = serializers.IntegerField(min_value=0)
+    rate = serializers.FloatField(allow_null=True)
+
+
+class RetentionDistributionSerializer(serializers.Serializer):
+    level = serializers.IntegerField()
+    interval_days = serializers.IntegerField(allow_null=True)
+    cards = serializers.IntegerField(min_value=0)
+
+
+class RetentionReportSerializer(serializers.Serializer):
+    scope = serializers.CharField()
+    reviews_total = serializers.IntegerField(min_value=0)
+    true_tests = serializers.IntegerField(min_value=0)
+    remembered = serializers.IntegerField(min_value=0)
+    forgotten = serializers.IntegerField(min_value=0)
+    retention_rate = serializers.FloatField(allow_null=True)
+    retention_rate_30d = serializers.FloatField(allow_null=True)
+    true_tests_30d = serializers.IntegerField(min_value=0)
+    introduction_total = serializers.IntegerField(min_value=0)
+    introduction_rate = serializers.FloatField(allow_null=True)
+    by_level = RetentionLevelSerializer(many=True)
+    levels_distribution = RetentionDistributionSerializer(many=True)
