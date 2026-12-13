@@ -1,14 +1,15 @@
 "use client";
 
+import { Check as CheckIcon } from "lucide-react";
+
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import {
   applyAccentColorToDocument,
   clearStoredAccentColor,
   getStoredAccentColor,
-  normalizeHexColor,
+  pickReadableForeground,
   setStoredAccentColor,
 } from "@/lib/accentColor";
 import type { LandingRedirectTarget } from "@/lib/api/auth";
@@ -17,6 +18,15 @@ import { useMe, usePatchPreferences, usePreferences } from "@/lib/queries/sessio
 import * as React from "react";
 
 const SLIDE_TRANSITION_STORAGE_KEY = "pp_reader_slide_transition";
+
+const ACCENT_COLOR_PRESETS = [
+  { id: "vert", label: "Vert", hex: "#008247" },
+  { id: "bleu", label: "Bleu", hex: "#006fd6" },
+  { id: "violet", label: "Violet", hex: "#7c3aed" },
+  { id: "rose", label: "Rose", hex: "#be185d" },
+  { id: "orange", label: "Orange", hex: "#c2410c" },
+  { id: "sarcelle", label: "Sarcelle", hex: "#0f766e" },
+] as const;
 
 function readSlideTransitionPreferenceFromStorage() {
   if (typeof window === "undefined") return true;
@@ -57,10 +67,8 @@ export default function PreferencesPage() {
 
   const onSetHex = (next: string) => {
     setHex(next);
-    const normalized = normalizeHexColor(next);
-    if (!normalized) return;
-    setStoredAccentColor(normalized);
-    applyAccentColorToDocument(normalized);
+    setStoredAccentColor(next);
+    applyAccentColorToDocument(next);
   };
 
   const onReset = () => {
@@ -143,29 +151,29 @@ export default function PreferencesPage() {
             Appliquée aux boutons et éléments d’interface (pas aux textes).
           </div>
 
-          <div className="mt-4 flex items-center gap-3">
-            <input
-              aria-label="Sélecteur de couleur"
-              type="color"
-              value={normalizeHexColor(hex) ?? "#000000"}
-              onChange={(e) => onSetHex(e.target.value)}
-              className="h-10 w-12 cursor-pointer rounded-md border bg-background p-1"
-            />
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {ACCENT_COLOR_PRESETS.map((preset) => {
+              const selected = hex === preset.hex;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-label={`${preset.label} — Couleur d’accent`}
+                  aria-pressed={selected}
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full border transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  style={{
+                    backgroundColor: preset.hex,
+                    color: pickReadableForeground(preset.hex),
+                  }}
+                  onClick={() => onSetHex(preset.hex)}
+                >
+                  {selected ? <CheckIcon className="size-4" aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
 
-            <div className="flex-1">
-              <Input
-                value={hex}
-                onChange={(e) => onSetHex(e.target.value)}
-                placeholder="#000000"
-                inputMode="text"
-              />
-              <div className="mt-1 text-xs text-muted-foreground">
-                Format: #RRGGBB
-              </div>
-            </div>
-
-            <Button type="button" variant="outline" onClick={onReset}>
-              Réinitialiser
+            <Button type="button" variant="outline" size="sm" onClick={onReset}>
+              Par défaut
             </Button>
           </div>
         </div>

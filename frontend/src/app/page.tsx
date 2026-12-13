@@ -45,7 +45,7 @@ export default function Home() {
 
       {showContent ? (
         <div className="rounded-xl border bg-card p-4">
-          <div className="text-xl font-semibold leading-snug">
+          <div className="text-xl font-semibold leading-snug tracking-tight">
             {data.hero_title || "PharmaPocket"}
           </div>
           {data.hero_subtitle ? (

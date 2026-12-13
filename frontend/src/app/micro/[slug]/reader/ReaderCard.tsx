@@ -240,7 +240,7 @@ export function ReaderCard({
         {publishedLabel ? <div>Publié le {publishedLabel}</div> : null}
       </div>
 
-      <div className="mt-3 text-2xl font-semibold leading-snug">{data.title}</div>
+      <div className="mt-3 text-2xl font-semibold leading-snug tracking-tight">{data.title}</div>
 
       <div className="mt-3 space-y-3">
         <div className="relative">

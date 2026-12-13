@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Clock as ClockIcon,
   Compass as CompassIcon,
+  Cross as CrossIcon,
   Home as HomeIcon,
   Image as ImageIcon,
   Layers as LayersIcon,
@@ -170,7 +171,10 @@ export function MobileScaffold({
               </SheetTrigger>
               <SheetContent side="left" className="p-0">
                 <SheetHeader className="px-4">
-                  <SheetTitle>PharmaPocket</SheetTitle>
+                  <SheetTitle className="flex items-center gap-2">
+                    <CrossIcon className="size-5 text-primary" />
+                    <span>PharmaPocket</span>
+                  </SheetTitle>
                 </SheetHeader>
                 <Separator />
                 <ScrollArea className="h-[calc(100dvh-4rem)] px-2">
@@ -391,7 +395,7 @@ export function MobileScaffold({
                 href={tab.href}
                 className={cn(
                   "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-xs",
-                  active ? "text-foreground" : "text-muted-foreground"
+                  active ? "text-primary" : "text-muted-foreground"
                 )}
                 aria-current={active ? "page" : undefined}
                 aria-label={badge ? `${tab.label} (${badge} à revoir)` : undefined}
