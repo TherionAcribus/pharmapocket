@@ -11,8 +11,9 @@ import {
 import { MobileScaffold } from "@/components/MobileScaffold";
 import { Button } from "@/components/ui/button";
 import { useLoginHref, useSignupHref } from "@/lib/authRedirect";
+import { isPackInProgress } from "@/lib/packs";
 import { getLocalProgressState } from "@/lib/progressStore";
-import { useDecks } from "@/lib/queries/decks";
+import { useDecks, useOfficialPacks } from "@/lib/queries/decks";
 import { useMe } from "@/lib/queries/session";
 import { useSrsCounts } from "@/lib/queries/srs";
 import { availableCount, pluralCards, REVIEW_DEFAULT_SCOPE } from "@/lib/review";
@@ -115,6 +116,12 @@ export default function StartPage() {
   const reviewBlockedReason = !isLoggedIn
     ? "Crée ton compte et sauvegarde une carte pour lancer une session."
     : "Sauvegarde au moins une carte : la session se construit à partir de tes decks.";
+
+  // Lecture en cours : au moins un pack commencé et pas terminé. Le bouton ne
+  // s'affiche que dans ce cas — proposer une reprise quand il n'y a rien à
+  // reprendre ouvrirait une page vide, l'impasse que cette entrée corrige.
+  const { data: officialPacks = [] } = useOfficialPacks();
+  const hasInProgressReading = officialPacks.some(isPackInProgress);
 
   // « Déjà lancé » : le compte existe et les decks ne sont pas vides. Les étapes
   // n'ont plus rien à apprendre à cet utilisateur, elles passent derrière un
@@ -230,6 +237,11 @@ export default function StartPage() {
                 <Link href="/discover">Dose du jour</Link>
               </Button>
             </div>
+            {hasInProgressReading ? (
+              <Button asChild variant="outline" className="mt-2 w-full">
+                <Link href="/resume">Reprendre la lecture</Link>
+              </Button>
+            ) : null}
           </div>
 
           <button
