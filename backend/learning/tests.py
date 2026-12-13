@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, time as dt_time, timedelta
 
 from content.models import Deck, DeckCard, MicroArticleIndexPage, MicroArticlePage
 from content.serializers import MicroArticleCardSerializer
@@ -11,7 +11,15 @@ from rest_framework.test import APITestCase
 from wagtail.models import Page, Site
 
 from learning.models import CardSRSState, LessonProgress
-from learning.srs import next_review_state
+from learning.srs import SRS_DUE_HOUR_LOCAL, next_review_state
+
+
+def paris_due_at(now: datetime, days: int) -> datetime:
+    """L'échéance attendue : `days` jours après `now`, à 4 h heure de Paris."""
+
+    local = timezone.localtime(now)
+    due_date = (local + timedelta(days=days)).date()
+    return datetime.combine(due_date, dt_time(hour=SRS_DUE_HOUR_LOCAL), tzinfo=local.tzinfo)
 
 
 class NextReviewStateTests(SimpleTestCase):
@@ -22,7 +30,17 @@ class NextReviewStateTests(SimpleTestCase):
         now = timezone.now()
         update = next_review_state(level=2, rating="know", due_at=now - timedelta(hours=1), now=now)
         self.assertEqual(update.level, 3)
-        self.assertEqual(update.due_at, now + timedelta(days=7))
+        self.assertEqual(update.due_at, paris_due_at(now, 7))
+
+    def test_due_date_is_set_at_fixed_morning_hour(self):
+        # Revue à 22 h 30 : « à revoir dans 3 jours » (niveau 1 → 2) veut dire
+        # dans 3 jours au petit matin, pas à 22 h 30 — sinon le compteur du
+        # matin la rate et les sessions dérivent vers le soir.
+        now = timezone.make_aware(datetime(2026, 3, 10, 22, 30))
+        update = next_review_state(level=1, rating="know", due_at=now - timedelta(hours=1), now=now)
+        local_due = timezone.localtime(update.due_at)
+        self.assertEqual((local_due.hour, local_due.minute), (4, 0))
+        self.assertEqual(local_due.date(), datetime(2026, 3, 13).date())
 
     def test_failure_drops_two_levels(self):
         # La sanction vaut partout, pas seulement en avance : un oubli au
@@ -31,7 +49,7 @@ class NextReviewStateTests(SimpleTestCase):
         now = timezone.now()
         update = next_review_state(level=5, rating="again", due_at=now - timedelta(hours=1), now=now)
         self.assertEqual(update.level, 3)
-        self.assertEqual(update.due_at, now + timedelta(days=7))
+        self.assertEqual(update.due_at, paris_due_at(now, 7))
 
     def test_failure_at_low_level_bottoms_out_at_one(self):
         now = timezone.now()
@@ -40,7 +58,7 @@ class NextReviewStateTests(SimpleTestCase):
                 level=level, rating="again", due_at=now - timedelta(hours=1), now=now
             )
             self.assertEqual(update.level, 1)
-            self.assertEqual(update.due_at, now + timedelta(days=1))
+            self.assertEqual(update.due_at, paris_due_at(now, 1))
 
     def test_early_review_never_promotes(self):
         now = timezone.now()
@@ -64,12 +82,14 @@ class NextReviewStateTests(SimpleTestCase):
         update = next_review_state(level=4, rating="again", due_at=due_at, now=now)
         # Deux niveaux de sanction : l'oubli, même prématuré, coûte réellement.
         self.assertEqual(update.level, 2)
-        self.assertEqual(update.due_at, now + timedelta(days=3))
+        self.assertEqual(update.due_at, paris_due_at(now, 3))
 
     def test_early_failure_at_level_one_keeps_original_due_date(self):
-        # La carte est déjà au plus bas et due dans 12 h : la sanction ne peut
-        # rien changer — mais surtout l'échéance ne doit pas reculer (+1 jour).
-        now = timezone.now()
+        # La carte est déjà au plus bas et due ce soir même : la sanction ne
+        # peut rien changer — mais surtout l'échéance ne doit pas reculer au
+        # lendemain 4 h. L'heure de la revue est fixée pour que le test ne
+        # dépende pas de l'heure d'exécution.
+        now = timezone.make_aware(datetime(2026, 3, 10, 10, 0))
         due_at = now + timedelta(hours=12)
         update = next_review_state(level=1, rating="again", due_at=due_at, now=now)
         self.assertEqual(update.level, 1)

@@ -1,12 +1,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time as dt_time, timedelta
 from typing import Literal
 
 from django.utils import timezone
 
 Rating = Literal["know", "medium", "again"]
+
+# Les échéances sont posées à heure fixe (heure du serveur) plutôt qu'à
+# l'heure exacte de la revue : une carte revue à 22 h n'est sinon due qu'à
+# 22 h le jour voulu — le compteur du matin la rate et les sessions dérivent
+# vers le soir. Comme chez Anki, « à revoir dans 1 jour » veut dire « demain »,
+# peu importe l'heure de la revue. 4 h précède le réveil des utilisateurs et
+# esquive les changements d'heure, qui ont lieu entre 1 h et 3 h.
+SRS_DUE_HOUR_LOCAL = 4
+
+
+def _due_at_after(*, interval_days: int, now: datetime) -> datetime:
+    """Échéance dans `interval_days` jours, à l'heure fixe locale du serveur."""
+
+    local_now = timezone.localtime(now)
+    due_date = (local_now + timedelta(days=interval_days)).date()
+    return datetime.combine(due_date, dt_time(hour=SRS_DUE_HOUR_LOCAL), tzinfo=local_now.tzinfo)
 
 
 @dataclass(frozen=True)
@@ -43,7 +59,7 @@ def next_leitner_state(*, level: int, rating: Rating, now=None) -> SRSUpdate:
         next_level = current
 
     interval_days = LEITNER_INTERVAL_DAYS_BY_LEVEL.get(next_level, 1)
-    due_at = now + timedelta(days=int(interval_days))
+    due_at = _due_at_after(interval_days=int(interval_days), now=now)
     return SRSUpdate(level=next_level, due_at=due_at)
 
 
@@ -69,5 +85,5 @@ def next_review_state(*, level: int, rating: Rating, due_at: datetime, now=None)
     current = max(1, min(5, int(level)))
     capped_level = min(update.level, current)
     interval_days = LEITNER_INTERVAL_DAYS_BY_LEVEL.get(capped_level, 1)
-    capped_due_at = min(now + timedelta(days=int(interval_days)), due_at)
+    capped_due_at = min(_due_at_after(interval_days=int(interval_days), now=now), due_at)
     return SRSUpdate(level=capped_level, due_at=capped_due_at)

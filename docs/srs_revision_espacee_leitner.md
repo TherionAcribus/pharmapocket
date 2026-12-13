@@ -128,7 +128,14 @@ Leitner utilise des « boîtes » (niveaux) :
 Le principe MVP :
 - Une carte a un `level` (1..5)
 - Après une revue, on calcule un `next_level` selon la note
-- On calcule une prochaine date `due_at = now + interval(next_level)`
+- On calcule une prochaine date `due_at` = dans `interval(next_level)` jours,
+  **à 4 h du matin heure de Paris** (et non à l'heure exacte de la revue —
+  sinon une carte revue à 22 h n'est due qu'à 22 h le jour voulu, le compteur
+  du matin la rate et les sessions dérivent vers le soir ; comme chez Anki,
+  « à revoir dans 1 jour » veut dire « demain »).
+  Référence : `SRS_DUE_HOUR_LOCAL` et `_due_at_after` dans `backend/learning/srs.py`.
+  Les échéances écrites avant cette règle restent à l'heure près jusqu'à leur
+  prochaine revue — elles se resynchronisent d'elles-mêmes, pas de migration.
 
 ### Intervalles
 Dans ce repo (MVP), les intervalles sont **fixes** par niveau :
@@ -198,19 +205,19 @@ voir `frontend/src/lib/reviewSession.ts`.
 3. L’utilisateur note `know`.
 4. Nouveau state :
    - `level = 2`
-   - `due_at = now + 3 jours`
+   - `due_at` = dans 3 jours, à 4 h (heure de Paris)
 
 ### Exemple B – carte L3 due, note « again »
 - Niveau courant : 3
 - Note : `again`
 - Niveau suivant : 1 (-2, plancher)
-- Prochaine échéance : `now + 1 jour`
+- Prochaine échéance : demain, 4 h (heure de Paris)
 
 ### Exemple C – carte L5, note « know »
 - Niveau courant : 5
 - Note : `know`
 - Niveau suivant : 5 (cap)
-- Prochaine échéance : `now + 30 jours`
+- Prochaine échéance : dans 30 jours, 4 h (heure de Paris)
 
 ---
 
