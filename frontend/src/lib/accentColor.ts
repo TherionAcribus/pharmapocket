@@ -46,7 +46,14 @@ export function pickReadableForeground(backgroundHex: string) {
   const B = srgbToLinear(rgb.b);
   const luminance = 0.2126 * R + 0.7152 * G + 0.0722 * B;
 
-  return luminance < 0.5 ? "oklch(0.985 0 0)" : "oklch(0.145 0 0)";
+  // Ni l'un ni l'autre n'est garanti lisible : on compare les deux ratios WCAG
+  // et on garde le meilleur. Un seuil de luminance fixe (0.5 ici avant)
+  // renvoie du blanc sur des teintes intermédiaires (orange, vert moyen) où
+  // le noir passe trois fois mieux — le point de bascule réel est ≈ 0.18.
+  const ratioWithLight = 1.05 / (luminance + 0.05);
+  const ratioWithDark = (luminance + 0.05) / 0.05;
+
+  return ratioWithLight > ratioWithDark ? "oklch(0.985 0 0)" : "oklch(0.145 0 0)";
 }
 
 export function getStoredAccentColor() {

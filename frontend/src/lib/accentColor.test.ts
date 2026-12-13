@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { normalizeHexColor, pickReadableForeground } from "./accentColor.ts";
+
+/**
+ * `pickReadableForeground` décide de la couleur du texte des boutons d'accent :
+ * ces tests vérifient que le contraste reste le meilleur possible, y compris
+ * sur les teintes intermédiaires où l'ancien seuil de luminance fixe (0.5)
+ * renvoyait du blanc peu lisible.
+ */
+
+const LIGHT_FOREGROUND = "oklch(0.985 0 0)";
+const DARK_FOREGROUND = "oklch(0.145 0 0)";
+
+/** Ratio de contraste WCAG entre deux couleurs hex `#RRGGBB`. */
+function contrastRatio(hexA: string, hexB: string): number {
+  const luminance = (hex: string) => {
+    const channel = (start: number) => {
+      const s = parseInt(hex.slice(start, start + 2), 16) / 255;
+      return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  };
+  const a = luminance(hexA);
+  const b = luminance(hexB);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+describe("normalizeHexColor", () => {
+  it("accepte le format #RRGGBB et le passe en minuscules", () => {
+    assert.equal(normalizeHexColor("#6D5BD0"), "#6d5bd0");
+  });
+
+  it("déplie le format court #RGB", () => {
+    assert.equal(normalizeHexColor("#f5b"), "#ff55bb");
+  });
+
+  it("rejette les entrées invalides", () => {
+    for (const value of ["", "  ", "red", "#ff", "#ffff", "6d5bd0", "#rrggbb", "#12345678"]) {
+      assert.equal(normalizeHexColor(value), null, JSON.stringify(value));
+    }
+  });
+
+  it("ignore les espaces autour", () => {
+    assert.equal(normalizeHexColor("  #F5B700  "), "#f5b700");
+  });
+});
+
+describe("pickReadableForeground", () => {
+  it("retourne le foreground sombre sur les fonds clairs", () => {
+    assert.equal(pickReadableForeground("#ffffff"), DARK_FOREGROUND);
+    assert.equal(pickReadableForeground("#f5b700"), DARK_FOREGROUND);
+  });
+
+  it("retourne le foreground clair sur les fonds sombres", () => {
+    assert.equal(pickReadableForeground("#000000"), LIGHT_FOREGROUND);
+    assert.equal(pickReadableForeground("#0a0a0a"), LIGHT_FOREGROUND);
+    assert.equal(pickReadableForeground("#5c4b8a"), LIGHT_FOREGROUND);
+  });
+
+  it("préfère le noir sur les teintes intermédiaires où le blanc échoue", () => {
+    // Régression : avec le seuil de luminance fixe à 0.5, ces couleurs
+    // recevaient du texte blanc alors que le noir contraste 3 fois mieux.
+    for (const hex of ["#ff7a00", "#00b894", "#888888"]) {
+      assert.equal(pickReadableForeground(hex), DARK_FOREGROUND, hex);
+    }
+  });
+
+  it("choisit toujours le meilleur des deux ratios de contraste", () => {
+    const probes = ["#ff7a00", "#00b894", "#888888", "#2d74da", "#d64545", "#e91e63", "#f5b700"];
+    for (const hex of probes) {
+      const foreground = pickReadableForeground(hex);
+      const withLight = contrastRatio(hex, "#ffffff");
+      const withDark = contrastRatio(hex, "#000000");
+      const expected = withLight >= withDark ? LIGHT_FOREGROUND : DARK_FOREGROUND;
+      assert.equal(foreground, expected, hex);
+    }
+  });
+
+  it("retombe sur le foreground sombre pour une entrée invalide", () => {
+    assert.equal(pickReadableForeground("pas-une-couleur"), DARK_FOREGROUND);
+    assert.equal(pickReadableForeground(""), DARK_FOREGROUND);
+  });
+});
