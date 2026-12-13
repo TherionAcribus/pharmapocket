@@ -249,17 +249,6 @@ export default function StartPage() {
 
       {showSteps ? <div id="start-steps">{steps}</div> : null}
 
-      <div className="rounded-xl border bg-card p-4">
-        <div className="text-sm font-semibold">Optionnel : Quiz</div>
-        <div className="mt-1 text-sm text-muted-foreground">
-          Vérifie ta compréhension avec des questions.
-        </div>
-        <div className="mt-3">
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/quiz">Aller au quiz</Link>
-          </Button>
-        </div>
-      </div>
     </MobileScaffold>
   );
 }

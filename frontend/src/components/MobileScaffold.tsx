@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Brain as BrainIcon,
   Clock as ClockIcon,
   Compass as CompassIcon,
   Home as HomeIcon,
@@ -60,7 +59,6 @@ const tabs: TabItem[] = [
   { href: EXPLORE_HOME, label: "Explorer", Icon: CompassIcon, isActive: isExplorePath },
   { href: "/cards", label: "Mes cartes", Icon: LayersIcon },
   { href: REVIEW_HREF, label: "À revoir", Icon: ClockIcon },
-  { href: "/quiz", label: "Quiz", Icon: BrainIcon },
 ];
 
 /** Menu burger : la liste complète, sous-sections d'Explorer comprises. */
@@ -69,7 +67,6 @@ const menuLinks: TabItem[] = [
   ...exploreSections,
   { href: "/cards", label: "Mes cartes", Icon: LayersIcon },
   { href: REVIEW_HREF, label: "À revoir", Icon: ClockIcon },
-  { href: "/quiz", label: "Quiz", Icon: BrainIcon },
 ];
 
 type Taxonomy = "pharmacologie" | "maladies" | "classes";

@@ -5,7 +5,7 @@ export type FeedQuery = {
   cursor?: string | null;
   q?: string | null;
   tags?: string[];
-  taxonomy?: "pharmacologie" | "maladies" | "classes";
+  taxonomy?: "pharmacologie" | "maladies" | "classes" | "theme" | "medicament";
   node?: number | null;
   scope?: "exact" | "subtree";
 };

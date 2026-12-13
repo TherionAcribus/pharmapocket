@@ -19,18 +19,6 @@ export default function DiscoverClient() {
 
       <div className="grid gap-3">
         <div className="rounded-xl border bg-card p-4">
-          <div className="text-sm font-semibold">Reprendre</div>
-          <div className="mt-1 text-sm text-muted-foreground">
-            Reprendre là où tu t’es arrêté.
-          </div>
-          <div className="mt-3">
-            <Button asChild variant="secondary" className="w-full">
-              <Link href="/resume">Continuer</Link>
-            </Button>
-          </div>
-        </div>
-
-        <div className="rounded-xl border bg-card p-4">
           <div className="text-sm font-semibold">À revoir</div>
           <div className="mt-1 text-sm text-muted-foreground">
             Les cartes dues pour ta révision.

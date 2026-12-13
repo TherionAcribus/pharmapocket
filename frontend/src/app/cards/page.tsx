@@ -184,7 +184,7 @@ export default function CardsPage() {
       ) : !isLoggedIn ? (
         <LoginCta>Connecte-toi pour voir tes cartes sauvegardées.</LoginCta>
       ) : error ? (
-        <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{error}</div>
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>
       ) : (
         <div className="space-y-4">
           <div className="rounded-xl border bg-card p-4">

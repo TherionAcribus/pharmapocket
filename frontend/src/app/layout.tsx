@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AccentColorProvider } from "@/components/AccentColorProvider";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { QueryProvider } from "@/lib/queryClient";
 import { fetchThumbOverridesForSsr } from "@/lib/thumbOverridesQuery";
 
@@ -33,12 +34,24 @@ export default async function RootLayout({
   const thumbOverrides = await fetchThumbOverridesForSsr();
 
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
+      <head>
+        {/* Pose la classe `dark` avant le premier rendu : sans elle, un
+            utilisateur en mode sombre verrait un flash clair. Tout ce qui
+            n'est pas « light »/« dark » est traité comme « système ». */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var m=localStorage.getItem("pp_theme");var d=m==="dark"||(m!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}`,
+          }}
+        />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <QueryProvider initialThumbOverrides={thumbOverrides}>
-          <AccentColorProvider>{children}</AccentColorProvider>
+          <ThemeProvider>
+            <AccentColorProvider>{children}</AccentColorProvider>
+          </ThemeProvider>
         </QueryProvider>
       </body>
     </html>

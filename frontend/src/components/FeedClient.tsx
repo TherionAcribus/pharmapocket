@@ -38,7 +38,11 @@ export function FeedClient({
     const scope = sp.get("scope");
 
     const taxonomyValue: FeedQuery["taxonomy"] =
-      taxonomy === "pharmacologie" || taxonomy === "maladies" || taxonomy === "classes"
+      taxonomy === "pharmacologie" ||
+      taxonomy === "maladies" ||
+      taxonomy === "classes" ||
+      taxonomy === "theme" ||
+      taxonomy === "medicament"
         ? taxonomy
         : undefined;
 

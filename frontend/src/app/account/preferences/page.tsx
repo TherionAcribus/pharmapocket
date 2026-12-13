@@ -12,6 +12,7 @@ import {
   setStoredAccentColor,
 } from "@/lib/accentColor";
 import type { LandingRedirectTarget } from "@/lib/api/auth";
+import { applyThemeToDocument, getStoredTheme, setStoredTheme, type ThemeMode } from "@/lib/theme";
 import { useMe, usePatchPreferences, usePreferences } from "@/lib/queries/session";
 import * as React from "react";
 
@@ -39,6 +40,7 @@ function writeSlideTransitionPreferenceToStorage(next: boolean) {
 
 export default function PreferencesPage() {
   const [hex, setHex] = React.useState(() => getStoredAccentColor() ?? "");
+  const [themeMode, setThemeMode] = React.useState<ThemeMode>(() => getStoredTheme() ?? "system");
   const { data: me } = useMe();
   const isLoggedIn = Boolean(me);
   const [slideTransitionEnabled, setSlideTransitionEnabled] = React.useState<boolean>(() =>
@@ -76,6 +78,21 @@ export default function PreferencesPage() {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  React.useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "pp_theme") return;
+      setThemeMode(getStoredTheme() ?? "system");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const onSetThemeMode = (mode: ThemeMode) => {
+    setThemeMode(mode);
+    setStoredTheme(mode);
+    applyThemeToDocument(mode);
+  };
+
   const onSetSlideTransitionEnabled = (next: boolean) => {
     setSlideTransitionEnabled(next);
     writeSlideTransitionPreferenceToStorage(next);
@@ -94,6 +111,32 @@ export default function PreferencesPage() {
   return (
     <MobileScaffold title="Préférences">
       <div className="space-y-3">
+        <div className="rounded-xl border bg-card p-4">
+          <div className="text-sm font-medium">Thème</div>
+          <div className="mt-1 text-sm text-muted-foreground">
+            Clair, sombre, ou aligné sur ton appareil.
+          </div>
+
+          <div className="mt-4 flex gap-2">
+            {(
+              [
+                ["system", "Système"],
+                ["light", "Clair"],
+                ["dark", "Sombre"],
+              ] as const
+            ).map(([mode, label]) => (
+              <Button
+                key={mode}
+                type="button"
+                variant={themeMode === mode ? "default" : "outline"}
+                onClick={() => onSetThemeMode(mode)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
         <div className="rounded-xl border bg-card p-4">
           <div className="text-sm font-medium">Couleur d’accent</div>
           <div className="mt-1 text-sm text-muted-foreground">
@@ -195,7 +238,6 @@ export default function PreferencesPage() {
                   ["discover", "Dose du jour"],
                   ["cards", "Mes cartes"],
                   ["review", "Révision"],
-                  ["quiz", "Quiz"],
                 ] as const
               ).map(([key, label]) => (
                 <Button

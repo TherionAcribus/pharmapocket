@@ -469,7 +469,7 @@ export default function ReviewPage() {
           {started ? sessionPanel : startPanel}
 
           {error ? (
-            <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{error}</div>
+            <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>
           ) : null}
         </div>
       )}
