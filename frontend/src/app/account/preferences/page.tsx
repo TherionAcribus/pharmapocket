@@ -9,6 +9,7 @@ import {
   applyAccentColorToDocument,
   clearStoredAccentColor,
   getStoredAccentColor,
+  normalizeHexColor,
   pickReadableForeground,
   setStoredAccentColor,
 } from "@/lib/accentColor";
@@ -59,6 +60,7 @@ export default function PreferencesPage() {
 
   const { data: preferences, isPending: preferencesPending } = usePreferences(isLoggedIn);
   const patchPreferencesMutation = usePatchPreferences();
+  const { mutate: patchPreferences } = patchPreferencesMutation;
 
   const landingRedirectEnabled = Boolean(preferences?.landing_redirect_enabled);
   const landingRedirectTarget: LandingRedirectTarget = preferences?.landing_redirect_target ?? "start";
@@ -75,6 +77,9 @@ export default function PreferencesPage() {
     setHex("");
     clearStoredAccentColor();
     applyAccentColorToDocument(null);
+    // Chaîne vide = réinitialisation explicite : elle s'effacera sur les
+    // autres appareils à leur prochaine connexion (voir AccentColorProvider).
+    if (isLoggedIn) patchPreferences({ accent_color: "" });
   };
 
   React.useEffect(() => {
@@ -94,6 +99,36 @@ export default function PreferencesPage() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+
+  // La première réponse du serveur peut corriger la couleur locale (voir
+  // `AccentColorProvider`) : le champ suit alors la valeur effective. Une
+  // seule fois — ensuite le champ appartient à la saisie de l'utilisateur.
+  const accentServerSyncDoneRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!isLoggedIn || !preferences || accentServerSyncDoneRef.current) return;
+    accentServerSyncDoneRef.current = true;
+    if (preferences.accent_color != null) {
+      setHex(normalizeHexColor(preferences.accent_color) ?? "");
+    }
+  }, [isLoggedIn, preferences]);
+
+  // Synchronisation serveur de la couleur, debouncée : le sélecteur de couleur
+  // émet en continu pendant le glisser. Seules les valeurs complètes et
+  // valides partent — une frappe intermédiaire (« #f ») ne doit rien écrire,
+  // et l'effacement passe par le bouton Réinitialiser. La comparaison avec la
+  // valeur du compte évite les aller-retours redondants : la réponse du PATCH
+  // réécrit le cache et clôt la séquence.
+  React.useEffect(() => {
+    if (!isLoggedIn || !preferences) return;
+    const normalized = normalizeHexColor(hex);
+    if (!normalized) return;
+    const server = preferences.accent_color ? normalizeHexColor(preferences.accent_color) : null;
+    if (normalized === server) return;
+    const timeout = window.setTimeout(() => {
+      patchPreferences({ accent_color: normalized });
+    }, 600);
+    return () => window.clearTimeout(timeout);
+  }, [hex, isLoggedIn, preferences, patchPreferences]);
 
   const onSetThemeMode = (mode: ThemeMode) => {
     setThemeMode(mode);

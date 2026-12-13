@@ -41,6 +41,7 @@ class UserPreferencesSerializer(serializers.Serializer):
     landing_redirect_target = serializers.ChoiceField(choices=LANDING_TARGETS)
     srs_new_cards_per_day = serializers.IntegerField()
     dose_cards_per_day = serializers.IntegerField()
+    accent_color = serializers.CharField(allow_blank=True, allow_null=True)
 
 
 class UserPreferencesUpdateSerializer(serializers.Serializer):
@@ -51,3 +52,4 @@ class UserPreferencesUpdateSerializer(serializers.Serializer):
     )
     srs_new_cards_per_day = serializers.IntegerField(required=False, min_value=0, max_value=100)
     dose_cards_per_day = serializers.IntegerField(required=False, min_value=1, max_value=50)
+    accent_color = serializers.CharField(required=False, allow_blank=True, allow_null=True)

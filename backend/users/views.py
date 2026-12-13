@@ -1,3 +1,4 @@
+import re
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
@@ -170,6 +171,7 @@ class PreferencesView(APIView):
                 "landing_redirect_target": getattr(user, "landing_redirect_target", "start"),
                 "srs_new_cards_per_day": int(getattr(user, "srs_new_cards_per_day", 10)),
                 "dose_cards_per_day": int(getattr(user, "dose_cards_per_day", 5)),
+                "accent_color": getattr(user, "accent_color", None),
             }
         )
 
@@ -235,6 +237,25 @@ class PreferencesView(APIView):
             user.dose_cards_per_day = dose_cards_per_day
             update_fields.append("dose_cards_per_day")
 
+        if "accent_color" in payload:
+            accent_color = payload.get("accent_color")
+            # `null` n'est pas une écriture valide ici : la distinction
+            # NULL/"" porte la synchronisation (jamais défini / réinitialisé),
+            # elle ne peut pas être écrasée par un client. Chaîne vide =
+            # retour au thème par défaut. Le format est restreint à `#RRGGBB` :
+            # c'est le seul que le frontend sait exploiter.
+            if accent_color is None:
+                return Response(
+                    {"accent_color": "Use an empty string to clear, not null"}, status=400
+                )
+            if not isinstance(accent_color, str):
+                return Response({"accent_color": "Must be a hex color string (ex: #6D5BD0)"}, status=400)
+            accent_color = accent_color.strip().lower()
+            if accent_color and not re.fullmatch(r"#[0-9a-f]{6}", accent_color):
+                return Response({"accent_color": "Must be a hex color string (ex: #6D5BD0)"}, status=400)
+            user.accent_color = accent_color
+            update_fields.append("accent_color")
+
         if not update_fields:
             return Response({"detail": "No fields to update"}, status=400)
 
@@ -246,5 +267,6 @@ class PreferencesView(APIView):
                 "landing_redirect_target": user.landing_redirect_target,
                 "srs_new_cards_per_day": int(user.srs_new_cards_per_day),
                 "dose_cards_per_day": int(user.dose_cards_per_day),
+                "accent_color": user.accent_color,
             }
         )

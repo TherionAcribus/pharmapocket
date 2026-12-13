@@ -14,11 +14,17 @@
 ## Comportement technique
 - Lecture/écriture de la préférence : `src/lib/accentColor.ts` (fonctions `getStoredAccentColor`, `setStoredAccentColor`, `clearStoredAccentColor`, `applyAccentColorToDocument`).
 - Application globale : `AccentColorProvider` (`src/components/AccentColorProvider.tsx`) monté dans `src/app/layout.tsx`.
-- La valeur est appliquée aux CSS vars du root. En l’absence de préférence, on revient aux valeurs par défaut définies dans `globals.css`.
-- Le foreground (`--primary-foreground`) est calculé automatiquement selon la luminance pour préserver la lisibilité.
+- La valeur est appliquée avant le premier rendu par un script inline du `<head>` (sérialisé depuis `accentColor.ts`), puis confirmée à l’hydratation : pas de flash.
+- Le foreground (`--primary-foreground`) et les variantes texte (`--primary-text-light/dark`, utilisées via `text-primary-text`) sont calculés automatiquement pour préserver le contraste, dans les deux modes clair et sombre.
+
+## Synchronisation serveur
+- Connecté, la préférence du compte (`accent_color` sur l’utilisateur, via `GET/PATCH /api/v1/auth/preferences/`) fait foi et se propage à tous les appareils.
+- `null` côté serveur = jamais définie : la couleur locale de l’appareil est migrée vers le compte, une seule fois.
+- Chaîne vide = réinitialisation explicite : elle s’efface partout. C’est ce qui distingue un reset d’un compte vierge.
+- `localStorage` reste la source pour les visiteurs anonymes et pour l’affichage avant hydratation.
+- Écriture debouncée (600 ms) depuis les préférences : le sélecteur de couleur émet en continu pendant le glisser ; seules les valeurs valides partent, l’effacement passe par le bouton Réinitialiser.
 
 ## Points à connaître
-- Scope : cette préférence est purement locale (pas encore synchronisée serveur).
 - Accessibilité : overlays utilisent `bg-foreground/50` au lieu de `bg-black/50` pour rester cohérents en clair/sombre.
 - Pour rétablir la palette par défaut en code : appeler `applyAccentColorToDocument(null)` et `clearStoredAccentColor()`.
 

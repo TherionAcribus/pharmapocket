@@ -135,3 +135,40 @@ class PreferencesApiTests(TestCase):
         for invalid in (-1, 101, "10", True, None):
             resp = self._patch({"srs_new_cards_per_day": invalid})
             self.assertEqual(resp.status_code, 400, f"{invalid!r} devrait être refusé")
+
+    def test_accent_color_roundtrip_and_canonicalization(self):
+        resp = self.client.get("/api/v1/auth/preferences/", secure=True)
+        # `null` = jamais définie : le frontend migrera la couleur locale.
+        self.assertIsNone(resp.json()["accent_color"])
+
+        # Majuscules et espaces sont normalisés : la valeur stockée est canonique.
+        resp = self._patch({"accent_color": "  #F5B700 "})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["accent_color"], "#f5b700")
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.accent_color, "#f5b700")
+
+        resp = self.client.get("/api/v1/auth/preferences/", secure=True)
+        self.assertEqual(resp.json()["accent_color"], "#f5b700")
+
+    def test_accent_color_clear(self):
+        self._patch({"accent_color": "#f5b700"})
+        resp = self._patch({"accent_color": ""})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["accent_color"], "")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.accent_color, "")
+
+    def test_accent_color_null_is_not_a_valid_write(self):
+        # NULL est réservé à l'état « jamais défini » : le seul moyen
+        # d'effacer la préférence est la chaîne vide.
+        resp = self._patch({"accent_color": None})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_accent_color_validation(self):
+        # Le frontend ne sait exploiter que `#RRGGBB` : le format court, le
+        # format alpha et tout le reste sont refusés à l'écriture.
+        for invalid in ("#fff", "#f5b70080", "f5b700", "red", 12, True, "#f5b70"):
+            resp = self._patch({"accent_color": invalid})
+            self.assertEqual(resp.status_code, 400, f"{invalid!r} devrait être refusé")

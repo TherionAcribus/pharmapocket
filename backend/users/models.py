@@ -28,6 +28,15 @@ class User(AbstractUser):
 
     pseudo = models.CharField(max_length=60, blank=True, default="")
 
+    # Couleur d'accent de l'interface, `#RRGGBB` minuscule. `NULL` = jamais
+    # définie (le frontend migrera alors la couleur locale de l'appareil) ;
+    # chaîne vide = réinitialisation explicite (thème par défaut), qui doit
+    # s'effacer sur tous les appareils. Sans cette distinction, une
+    # réinitialisation serait indiscernable d'un compte vierge et la couleur
+    # reviendrait depuis un autre appareil. Validée à l'écriture dans
+    # `PreferencesView` : le frontend ne sait exploiter que ce format.
+    accent_color = models.CharField(max_length=7, blank=True, null=True, default=None)
+
     class Meta:
         constraints = [
             models.UniqueConstraint(

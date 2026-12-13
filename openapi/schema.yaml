@@ -8,7 +8,7 @@ paths:
     get:
       operationId: auth_account
       tags:
-      - api
+      - auth
       security:
       - cookieAuth: []
       responses:
@@ -21,7 +21,7 @@ paths:
     patch:
       operationId: auth_account_update
       tags:
-      - api
+      - auth
       requestBody:
         content:
           application/json:
@@ -46,7 +46,7 @@ paths:
     post:
       operationId: auth_account_delete
       tags:
-      - api
+      - auth
       requestBody:
         content:
           application/json:
@@ -67,7 +67,7 @@ paths:
     get:
       operationId: auth_csrf
       tags:
-      - api
+      - auth
       security:
       - cookieAuth: []
       - {}
@@ -82,7 +82,7 @@ paths:
     get:
       operationId: auth_me
       tags:
-      - api
+      - auth
       security:
       - cookieAuth: []
       responses:
@@ -96,7 +96,7 @@ paths:
     get:
       operationId: auth_preferences
       tags:
-      - api
+      - auth
       security:
       - cookieAuth: []
       responses:
@@ -109,7 +109,7 @@ paths:
     patch:
       operationId: auth_preferences_update
       tags:
-      - api
+      - auth
       requestBody:
         content:
           application/json:
@@ -134,7 +134,7 @@ paths:
     post:
       operationId: admin_image_upload
       tags:
-      - api
+      - content
       requestBody:
         content:
           multipart/form-data:
@@ -162,7 +162,7 @@ paths:
         rapport détaille carte par carte ce qu'il faut corriger. `dry_run` rejoue
         exactement le même chemin puis annule la transaction.
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -223,7 +223,7 @@ paths:
         schema:
           type: string
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -239,7 +239,7 @@ paths:
     get:
       operationId: admin_pack_list
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -254,7 +254,7 @@ paths:
     post:
       operationId: admin_pack_create
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -286,7 +286,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -305,7 +305,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -335,7 +335,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -351,7 +351,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -387,7 +387,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -407,7 +407,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -444,7 +444,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -470,7 +470,7 @@ paths:
     get:
       operationId: admin_thumb_override_list
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -485,7 +485,7 @@ paths:
     post:
       operationId: admin_thumb_override_create
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -517,7 +517,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -536,7 +536,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -566,7 +566,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -582,7 +582,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -603,7 +603,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -638,7 +638,7 @@ paths:
           - user
         description: '`official` rend la liste publique des packs.'
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -653,7 +653,7 @@ paths:
     post:
       operationId: deck_create
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -685,7 +685,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       - {}
@@ -705,7 +705,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -735,7 +735,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -755,7 +755,7 @@ paths:
         schema:
           type: string
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       - {}
@@ -775,7 +775,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -812,7 +812,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -828,7 +828,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -859,7 +859,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -879,7 +879,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -910,7 +910,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -930,7 +930,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -944,7 +944,7 @@ paths:
     get:
       operationId: content_landing
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       - {}
@@ -957,7 +957,7 @@ paths:
           description: ''
   /api/v1/content/microarticles/:
     get:
-      operationId: api_v1_content_microarticles_list
+      operationId: content_microarticles_list
       parameters:
       - name: cursor
         required: false
@@ -966,7 +966,7 @@ paths:
         schema:
           type: string
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       - {}
@@ -979,7 +979,7 @@ paths:
           description: ''
   /api/v1/content/microarticles/{slug}/:
     get:
-      operationId: api_v1_content_microarticles_retrieve
+      operationId: content_microarticles_retrieve
       parameters:
       - in: path
         name: slug
@@ -987,7 +987,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       - {}
@@ -1013,7 +1013,7 @@ paths:
         de longueur d'URL des serveurs et proxys. Le corps de requête n'a pas cette
         limite, et la taille du lot reste bornée par `READ_STATE_MAX_SLUGS`.
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -1039,7 +1039,7 @@ paths:
     get:
       operationId: content_saved_list
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -1054,7 +1054,7 @@ paths:
     post:
       operationId: content_saved_create
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -1086,7 +1086,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -1105,7 +1105,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -1113,9 +1113,9 @@ paths:
           description: No response body
   /api/v1/content/sources/search/:
     get:
-      operationId: api_v1_content_sources_search_list
+      operationId: content_sources_search_list
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -1137,7 +1137,7 @@ paths:
         schema:
           type: string
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       - {}
@@ -1154,7 +1154,7 @@ paths:
       operationId: subject_create
       description: List all subjects or create a new one (admin only).
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -1187,7 +1187,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       - {}
@@ -1208,7 +1208,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -1239,7 +1239,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -1256,7 +1256,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -1278,7 +1278,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -1322,7 +1322,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -1358,7 +1358,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       security:
       - cookieAuth: []
       responses:
@@ -1375,7 +1375,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - content
       requestBody:
         content:
           application/json:
@@ -1401,7 +1401,7 @@ paths:
     get:
       operationId: thumb_override_public_list
       tags:
-      - api
+      - content
       security:
       - {}
       responses:
@@ -1423,7 +1423,7 @@ paths:
         deux fois la même carte ne fait pas avancer la dose deux fois. Le jour est
         celui du serveur, même choix documenté que le quota de nouvelles cartes.
       tags:
-      - api
+      - learning
       security:
       - cookieAuth: []
       responses:
@@ -1437,7 +1437,7 @@ paths:
     get:
       operationId: learning_progress_list
       tags:
-      - api
+      - learning
       security:
       - cookieAuth: []
       responses:
@@ -1459,7 +1459,7 @@ paths:
           type: integer
         required: true
       tags:
-      - api
+      - learning
       requestBody:
         content:
           application/json:
@@ -1484,7 +1484,7 @@ paths:
     post:
       operationId: learning_progress_import
       tags:
-      - api
+      - learning
       requestBody:
         content:
           application/json:
@@ -1544,7 +1544,7 @@ paths:
           * `decks` - decks
           * `all_cards` - all_cards
       tags:
-      - api
+      - learning
       security:
       - cookieAuth: []
       responses:
@@ -1598,7 +1598,7 @@ paths:
           * `decks` - decks
           * `all_cards` - all_cards
       tags:
-      - api
+      - learning
       security:
       - cookieAuth: []
       responses:
@@ -1627,7 +1627,7 @@ paths:
           - user
         description: '`all` agrège tous les utilisateurs (staff uniquement).'
       tags:
-      - api
+      - learning
       security:
       - cookieAuth: []
       responses:
@@ -1641,7 +1641,7 @@ paths:
     post:
       operationId: learning_srs_review
       tags:
-      - api
+      - learning
       requestBody:
         content:
           application/json:
@@ -1673,7 +1673,7 @@ paths:
         jours distincts sur un volume modeste, et la fraîcheur compte — la série
         change à chaque revue.
       tags:
-      - api
+      - learning
       security:
       - cookieAuth: []
       responses:
@@ -1696,7 +1696,7 @@ paths:
         schema:
           type: string
       tags:
-      - api
+      - tags
       security:
       - cookieAuth: []
       - {}
@@ -1724,7 +1724,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - taxonomies
       security:
       - cookieAuth: []
       - {}
@@ -1745,7 +1745,7 @@ paths:
           type: string
         required: true
       tags:
-      - api
+      - taxonomies
       security:
       - cookieAuth: []
       - {}
@@ -1756,252 +1756,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/TaxonomyTreeResponse'
           description: ''
-  /api/v2/documents/:
-    get:
-      operationId: api_v2_documents_retrieve
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/v2/documents/{id}/:
-    get:
-      operationId: api_v2_documents_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/v2/documents/find/:
-    get:
-      operationId: api_v2_documents_find_retrieve
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/v2/images/:
-    get:
-      operationId: api_v2_images_retrieve
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/v2/images/{id}/:
-    get:
-      operationId: api_v2_images_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/v2/images/find/:
-    get:
-      operationId: api_v2_images_find_retrieve
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/v2/pages/:
-    get:
-      operationId: api_v2_pages_retrieve
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/v2/pages/{id}/:
-    get:
-      operationId: api_v2_pages_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/v2/pages/find/:
-    get:
-      operationId: api_v2_pages_find_retrieve
-      tags:
-      - api
-      security:
-      - cookieAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/documents/:
-    get:
-      operationId: cms_api_main_documents_retrieve
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/documents/{id}/:
-    get:
-      operationId: cms_api_main_documents_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/documents/find/:
-    get:
-      operationId: cms_api_main_documents_find_retrieve
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/images/:
-    get:
-      operationId: cms_api_main_images_retrieve
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/images/{id}/:
-    get:
-      operationId: cms_api_main_images_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/images/find/:
-    get:
-      operationId: cms_api_main_images_find_retrieve
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/pages/:
-    get:
-      operationId: cms_api_main_pages_retrieve
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/pages/{id}/:
-    get:
-      operationId: cms_api_main_pages_retrieve_2
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/pages/{id}/action/{action_name}/:
-    post:
-      operationId: cms_api_main_pages_action_create
-      parameters:
-      - in: path
-        name: action_name
-        schema:
-          type: string
-        required: true
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
-  /cms/api/main/pages/find/:
-    get:
-      operationId: cms_api_main_pages_find_retrieve
-      tags:
-      - cms
-      security:
-      - cookieAuth: []
-      responses:
-        '200':
-          description: No response body
 components:
   schemas:
     AccountSummary:
@@ -3445,6 +3199,9 @@ components:
           type: integer
           maximum: 50
           minimum: 1
+        accent_color:
+          type: string
+          nullable: true
     PatternEnum:
       enum:
       - waves
@@ -4141,7 +3898,11 @@ components:
           type: integer
         dose_cards_per_day:
           type: integer
+        accent_color:
+          type: string
+          nullable: true
       required:
+      - accent_color
       - dose_cards_per_day
       - landing_redirect_enabled
       - landing_redirect_target
