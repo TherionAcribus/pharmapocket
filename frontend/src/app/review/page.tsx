@@ -182,8 +182,7 @@ export default function ReviewPage() {
   const onRate = async (rating: SrsRating) => {
     if (!activeCard || busy) return;
     const card = activeCard;
-    try {
-      await rateMutation.mutateAsync({ card_id: card.id, rating });
+    const applyLocal = () => {
       setSessionCount((v) => v + 1);
       setRatingCounts((prev) => ({ ...prev, [rating]: prev[rating] + 1 }));
       setRevealed(false);
@@ -194,6 +193,19 @@ export default function ReviewPage() {
         const rest = prev.filter((c) => c.id !== card.id);
         return rating === "again" ? [...rest, card] : rest;
       });
+    };
+    // Une carte rejouée (la file serveur est à sec) n'est pas renvoyée au
+    // serveur : son échec initial y est déjà enregistré — niveau abaissé,
+    // échéance repartie. Poster la note du rejeu referait monter la carte
+    // dans la foulée, et l'oubli ne coûterait rien. Le rejeu ne sert qu'à
+    // refaire passer la carte sous les yeux, sans toucher à l'état SRS.
+    if (!serverCard) {
+      applyLocal();
+      return;
+    }
+    try {
+      await rateMutation.mutateAsync({ card_id: card.id, rating });
+      applyLocal();
     } catch {
       // `rateMutation.error` alimente déjà le bandeau d'erreur.
     }
