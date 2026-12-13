@@ -40,3 +40,29 @@ def next_leitner_state(*, level: int, rating: Rating, now=None) -> SRSUpdate:
     interval_days = LEITNER_INTERVAL_DAYS_BY_LEVEL.get(next_level, 1)
     due_at = now + timedelta(days=int(interval_days))
     return SRSUpdate(level=next_level, due_at=due_at)
+
+
+def next_review_state(*, level: int, rating: Rating, due_at: datetime, now=None) -> SRSUpdate:
+    """État suivant d'une revue, en tenant compte de l'avance éventuelle.
+
+    `next_leitner_state` applique la transition quoi qu'il arrive. Or une carte
+    revue *avant* son échéance n'a pas été testée après un vrai intervalle de
+    rétention : la laisser monter de niveau permettrait de promener tout un
+    deck au niveau 5 en une seule séance en mode « Tout ». Une revue en avance
+    ne peut donc ni faire monter la carte, ni repousser son échéance au-delà
+    de la date initialement prévue. Elle peut en revanche la faire descendre :
+    un échec reste un signal, même prématuré.
+    """
+
+    if now is None:
+        now = timezone.now()
+
+    update = next_leitner_state(level=level, rating=rating, now=now)
+    if due_at <= now:
+        return update
+
+    current = max(1, min(5, int(level)))
+    capped_level = min(update.level, current)
+    interval_days = LEITNER_INTERVAL_DAYS_BY_LEVEL.get(capped_level, 1)
+    capped_due_at = min(now + timedelta(days=int(interval_days)), due_at)
+    return SRSUpdate(level=capped_level, due_at=capped_due_at)

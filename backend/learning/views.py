@@ -25,7 +25,7 @@ from .serializers import (
     SRSNextSerializer,
     SRSReviewSerializer,
 )
-from .srs import next_leitner_state
+from .srs import next_review_state
 
 
 def _clamp_to_now(value: datetime | None, now: datetime) -> datetime | None:
@@ -529,7 +529,14 @@ class SRSReviewView(APIView):
                     due_at=now,
                 )
 
-            update = next_leitner_state(level=state.srs_level, rating=rating, now=now)
+            # Un état tout juste créé a `due_at == now` : la première revue
+            # n'est jamais « en avance » et compte donc pleinement.
+            update = next_review_state(
+                level=state.srs_level,
+                rating=rating,
+                due_at=state.due_at,
+                now=now,
+            )
             state.srs_level = update.level
             state.due_at = update.due_at
             state.last_reviewed_at = now

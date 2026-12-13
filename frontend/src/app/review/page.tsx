@@ -86,9 +86,11 @@ export default function ReviewPage() {
       scope,
       deck_id: scope === "deck" ? deckId : undefined,
       only_due: onlyDue,
-      exclude_ids: session.skipped,
+      // Passées ou déjà notées dans la session : dans les deux cas, le serveur
+      // ne doit pas les resservir — en mode « Tout », il le ferait sans fin.
+      exclude_ids: [...new Set([...session.skipped, ...session.rated])],
     }),
-    [deckId, onlyDue, scope, session.skipped]
+    [deckId, onlyDue, scope, session.skipped, session.rated]
   );
 
   // La session ne démarre jamais toute seule : `started` n'est vrai qu'après un
@@ -113,12 +115,16 @@ export default function ReviewPage() {
   // Ce que la file peut servir avec les réglages courants : en mode « tout »,
   // les échéances futures rentrent aussi dans la session.
   const queueCount = onlyDue ? available : totalCount;
-  // Ce que la session va encore servir, et non ce que la file contient : une
-  // carte passée ne revient qu'à la session suivante, et une carte notée « À
-  // revoir » ne compte plus comme due côté serveur alors qu'on va la rejouer.
-  // En mode « tout », la file ne se vide pas — inutile d'y ajouter le rejeu.
+  // Ce que la session va encore servir, et non ce que la file contient. En
+  // mode « dues », les cartes notées sortent d'elles-mêmes des compteurs
+  // refetchés : seules les passées sont à retrancher. En mode « tout », les
+  // compteurs ne bougent pas en notant : passées et notées sont à retrancher.
+  // Le rejeu s'ajoute dans les deux modes — ces cartes seront resservies.
   const remaining =
-    Math.max(0, queueCount - session.skipped.length) + (onlyDue ? session.replay.length : 0);
+    (onlyDue
+      ? Math.max(0, queueCount - session.skipped.length)
+      : Math.max(0, queueCount - session.skipped.length - session.rated.length)) +
+    session.replay.length;
 
   const requestError = queryError ?? rateMutation.error;
   const error = scopeError ?? requestError?.message ?? null;

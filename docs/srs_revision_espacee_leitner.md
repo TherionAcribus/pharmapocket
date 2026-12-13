@@ -157,6 +157,32 @@ Détails :
 - Le niveau courant est clampé dans `[1,5]` avant calcul.
 - Le `due_at` est calculé à partir de `timezone.now()` si `now` n’est pas fourni.
 
+### Revues en avance (`next_review_state`)
+
+`SRSReviewView` n’appelle pas `next_leitner_state` directement mais
+`next_review_state(level, rating, due_at, now=None)`, qui applique la règle
+suivante quand la carte est revue **avant** son échéance (`due_at > now`) :
+
+- **Pas de promotion** : le niveau ne peut pas monter — la mémoire n’a pas
+  été testée après un vrai intervalle. Sans cela, le mode « Tout » (`only_due=false`)
+  permettrait de promener tout un deck au niveau 5 en une seule séance.
+- **Pas de report d’échéance** : la nouvelle échéance ne peut pas être plus
+  tardive que l’échéance initialement prévue.
+- **Un échec reste sanctionné** : `again` fait descendre la carte et recalcule
+  une échéance plus proche, même en avance.
+
+Conséquences :
+- La première revue d’une carte n’est jamais « en avance » (l’état est créé
+  avec `due_at = now`) et compte donc pleinement.
+- En mode « Tout », une revue réussie en avance ne change rien à la planification
+  (seuls `reviews_count`, `last_reviewed_at` et `last_rating` sont mis à jour).
+  Côté client, les cartes déjà notées sont exclues de la file pour le reste de
+  la session, sinon le serveur les resservirait en boucle.
+
+Côté client toujours : le rejeu en session d’une carte notée « À revoir »
+n’est **pas** reposté au serveur (l’échec initial y est déjà enregistré) —
+voir `frontend/src/lib/reviewSession.ts`.
+
 ---
 
 ## Exemples

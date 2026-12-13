@@ -43,6 +43,18 @@ describe("rateCard — carte servie par le serveur", () => {
     assert.equal(outcome.state.sessionCount, 1);
     assert.deepEqual(outcome.state.ratingCounts, { know: 0, medium: 1, again: 0 });
   });
+
+  it("la carte notée rejoint les exclusions de session, une seule fois", () => {
+    // Sans cela, le mode « Tout » resservirait en boucle des cartes dont la
+    // note ne change plus rien — un carrousel sans fin.
+    let session = initialReviewSession<Card>();
+    session = rateCard(session, cardA, "know", cardA).state;
+    session = rateCard(session, cardB, "medium", cardB).state;
+    assert.deepEqual(session.rated, [cardA.id, cardB.id]);
+    // Re-noter une carte déjà exclue ne duplique pas l'exclusion.
+    session = rateCard(session, cardA, "know", cardA).state;
+    assert.deepEqual(session.rated, [cardA.id, cardB.id]);
+  });
 });
 
 describe("rateCard — carte rejouée (file serveur épuisée)", () => {

@@ -25,6 +25,14 @@ export type RatingCounts = Record<SrsRating, number>;
 export type ReviewSessionState<C extends { id: number }> = {
   /** Ids des cartes passées, exclus de la file serveur jusqu'à la fin de session. */
   skipped: number[];
+  /**
+   * Ids des cartes serveur déjà notées dans la session. En mode « Tout », la
+   * file serveur ne se vide jamais d'elle-même (les échéances futures restent
+   * servables) : sans cette exclusion, la session resservirait les mêmes
+   * cartes en boucle. En mode « dues » elle est redondante — une carte notée
+   * n'est plus due — mais sans effet, ce qui la rend sûre dans les deux modes.
+   */
+  rated: number[];
   /** Cartes notées « À revoir », reproposées une fois la file serveur épuisée. */
   replay: C[];
   sessionCount: number;
@@ -34,6 +42,7 @@ export type ReviewSessionState<C extends { id: number }> = {
 export function initialReviewSession<C extends { id: number }>(): ReviewSessionState<C> {
   return {
     skipped: [],
+    rated: [],
     replay: [],
     sessionCount: 0,
     ratingCounts: { know: 0, medium: 0, again: 0 },
@@ -77,10 +86,13 @@ export function rateCard<C extends { id: number }>(
   const rest = session.replay.filter((c) => c.id !== card.id);
   const ratingCounts = { ...session.ratingCounts };
   ratingCounts[rating] += 1;
+  const served = isServedByServer(card, serverCard);
   return {
-    postToServer: isServedByServer(card, serverCard),
+    postToServer: served,
     state: {
       ...session,
+      rated:
+        served && !session.rated.includes(card.id) ? [...session.rated, card.id] : session.rated,
       replay: rating === "again" ? [...rest, card] : rest,
       sessionCount: session.sessionCount + 1,
       ratingCounts,

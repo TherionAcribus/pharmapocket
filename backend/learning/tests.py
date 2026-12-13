@@ -5,11 +5,56 @@ from datetime import timedelta
 from content.models import Deck, DeckCard, MicroArticleIndexPage, MicroArticlePage
 from content.serializers import MicroArticleCardSerializer
 from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase
 from django.utils import timezone
 from rest_framework.test import APITestCase
 from wagtail.models import Page, Site
 
-from learning.models import LessonProgress
+from learning.models import CardSRSState, LessonProgress
+from learning.srs import next_review_state
+
+
+class NextReviewStateTests(SimpleTestCase):
+    """Règle des revues en avance, testée sans base : c'est le contrat qui
+    empêche le mode « Tout » de promener un deck au niveau 5 en une séance."""
+
+    def test_due_review_promotes_normally(self):
+        now = timezone.now()
+        update = next_review_state(level=2, rating="know", due_at=now - timedelta(hours=1), now=now)
+        self.assertEqual(update.level, 3)
+        self.assertEqual(update.due_at, now + timedelta(days=7))
+
+    def test_early_review_never_promotes(self):
+        now = timezone.now()
+        due_at = now + timedelta(days=5)
+        update = next_review_state(level=3, rating="know", due_at=due_at, now=now)
+        self.assertEqual(update.level, 3)
+        self.assertEqual(update.due_at, due_at)
+
+    def test_early_review_never_pushes_due_date_out(self):
+        now = timezone.now()
+        # Même quand l'intervalle du niveau courant irait plus loin que
+        # l'échéance restante (ici « medium » recalculerait +7 jours).
+        due_at = now + timedelta(days=2)
+        update = next_review_state(level=3, rating="medium", due_at=due_at, now=now)
+        self.assertEqual(update.level, 3)
+        self.assertEqual(update.due_at, due_at)
+
+    def test_early_failure_still_demotes(self):
+        now = timezone.now()
+        due_at = now + timedelta(days=5)
+        update = next_review_state(level=3, rating="again", due_at=due_at, now=now)
+        self.assertEqual(update.level, 2)
+        self.assertEqual(update.due_at, now + timedelta(days=3))
+
+    def test_early_failure_at_level_one_keeps_original_due_date(self):
+        # La carte est déjà au plus bas et due dans 12 h : la sanction ne peut
+        # rien changer — mais surtout l'échéance ne doit pas reculer (+1 jour).
+        now = timezone.now()
+        due_at = now + timedelta(hours=12)
+        update = next_review_state(level=1, rating="again", due_at=due_at, now=now)
+        self.assertEqual(update.level, 1)
+        self.assertEqual(update.due_at, due_at)
 
 
 class SrsApiTests(APITestCase):
@@ -91,6 +136,57 @@ class SrsApiTests(APITestCase):
         )
         self.assertEqual(resp3.status_code, 200)
         self.assertIsNotNone(resp3.data.get("card"))
+
+    def _review(self, rating: str):
+        resp = self.client.post(
+            "/api/v1/learning/srs/review/",
+            {"card_id": self.card.id, "rating": rating},
+            format="json",
+            secure=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        return resp.data["srs"]
+
+    def _srs_state(self):
+        return CardSRSState.objects.get(user=self.user, microarticle_id=self.card.id)
+
+    def test_early_review_does_not_promote_nor_postpone(self):
+        """« Réviser en avance » ne doit pas gonfler les niveaux : une carte
+        revue avant son échéance garde niveau et échéance."""
+        first = self._review("know")
+        self.assertEqual(first["level"], 2)
+
+        # La carte vient d'être revue, elle n'est due que dans 3 jours : la
+        # revue suivante est en avance et ne change ni le niveau ni l'échéance.
+        before = self._srs_state()
+        second = self._review("know")
+        self.assertEqual(second["level"], 2)
+        self.assertEqual(second["due_at"], first["due_at"])
+        # L'activité reste comptabilisée : c'est bien une revue effectuée.
+        self.assertEqual(second["reviews_count"], before.reviews_count + 1)
+
+    def test_early_review_can_still_demote(self):
+        """Un échec reste un signal, même prématuré."""
+        self._review("know")
+        CardSRSState.objects.filter(user=self.user, microarticle_id=self.card.id).update(
+            srs_level=3,
+            due_at=timezone.now() + timedelta(days=5),
+        )
+
+        srs = self._review("again")
+        self.assertEqual(srs["level"], 2)
+        state = self._srs_state()
+        self.assertLess(state.due_at, timezone.now() + timedelta(days=4))
+
+    def test_due_review_still_promotes(self):
+        """La règle des revues en avance ne doit pas freiner le flux normal."""
+        self._review("know")
+        CardSRSState.objects.filter(user=self.user, microarticle_id=self.card.id).update(
+            due_at=timezone.now() - timedelta(hours=1)
+        )
+
+        srs = self._review("know")
+        self.assertEqual(srs["level"], 3)
 
     def _add_card(self, *, title: str, slug: str) -> MicroArticlePage:
         index = MicroArticleIndexPage.objects.first()
