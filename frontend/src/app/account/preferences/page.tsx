@@ -13,8 +13,9 @@ import {
   pickReadableForeground,
   setStoredAccentColor,
 } from "@/lib/accentColor";
-import type { LandingRedirectTarget } from "@/lib/api/auth";
+import type { LandingRedirectTarget, UserPreferences } from "@/lib/api/auth";
 import { applyThemeToDocument, getStoredTheme, setStoredTheme, type ThemeMode } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 import { useMe, usePatchPreferences, usePreferences } from "@/lib/queries/session";
 import * as React from "react";
 
@@ -58,14 +59,20 @@ export default function PreferencesPage() {
     readSlideTransitionPreferenceFromStorage()
   );
 
-  const { data: preferences, isPending: preferencesPending } = usePreferences(isLoggedIn);
+  const {
+    data: preferences,
+    isPending: preferencesPending,
+    isError: preferencesLoadError,
+    refetch: refetchPreferences,
+  } = usePreferences(isLoggedIn);
   const patchPreferencesMutation = usePatchPreferences();
   const { mutate: patchPreferences } = patchPreferencesMutation;
 
   const landingRedirectEnabled = Boolean(preferences?.landing_redirect_enabled);
   const landingRedirectTarget: LandingRedirectTarget = preferences?.landing_redirect_target ?? "start";
-  const landingRedirectLoading = isLoggedIn && preferencesPending;
-  const landingRedirectSaving = patchPreferencesMutation.isPending;
+  const preferencesLoading = isLoggedIn && preferencesPending;
+  const preferencesSaving = patchPreferencesMutation.isPending;
+  const preferencesSaveError = patchPreferencesMutation.isError;
 
   const onSetHex = (next: string) => {
     setHex(next);
@@ -142,24 +149,28 @@ export default function PreferencesPage() {
   };
 
   const saveLandingRedirect = (input: Partial<{ enabled: boolean; target: LandingRedirectTarget }>) => {
-    if (!isLoggedIn || landingRedirectSaving) return;
+    if (!isLoggedIn || preferencesLoading || preferencesSaving) return;
+    // PATCH partiel : seul le champ modifié part. Compléter avec la valeur
+    // courante — lue dans des préférences pas encore chargées, donc repliée
+    // sur les défauts — écrasait l'autre réglage : cocher la case pendant le
+    // chargement renvoyait la cible à « start ».
     // La réponse de l'API réécrit le cache : pas d'état local à resynchroniser.
-    patchPreferencesMutation.mutate({
-      landing_redirect_enabled:
-        typeof input.enabled === "boolean" ? input.enabled : landingRedirectEnabled,
-      landing_redirect_target: input.target ?? landingRedirectTarget,
-    });
+    const patch: Partial<UserPreferences> = {};
+    if (typeof input.enabled === "boolean") patch.landing_redirect_enabled = input.enabled;
+    if (input.target) patch.landing_redirect_target = input.target;
+    if (!Object.keys(patch).length) return;
+    patchPreferencesMutation.mutate(patch);
   };
 
   const newCardsPerDay = preferences?.srs_new_cards_per_day ?? 10;
   const saveNewCardsPerDay = (value: number) => {
-    if (!isLoggedIn || landingRedirectSaving) return;
+    if (!isLoggedIn || preferencesLoading || preferencesSaving) return;
     patchPreferencesMutation.mutate({ srs_new_cards_per_day: value });
   };
 
   const doseCardsPerDay = preferences?.dose_cards_per_day ?? 5;
   const saveDoseCardsPerDay = (value: number) => {
-    if (!isLoggedIn || landingRedirectSaving) return;
+    if (!isLoggedIn || preferencesLoading || preferencesSaving) return;
     patchPreferencesMutation.mutate({ dose_cards_per_day: value });
   };
 
@@ -171,6 +182,27 @@ export default function PreferencesPage() {
   return (
     <MobileScaffold title="Préférences">
       <div className="space-y-3">
+        {isLoggedIn && preferencesLoadError ? (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+          >
+            <span>Impossible de charger tes préférences.</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => refetchPreferences()}>
+              Réessayer
+            </Button>
+          </div>
+        ) : null}
+
+        {isLoggedIn && preferencesSaveError ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+          >
+            L’enregistrement a échoué. Vérifie ta connexion, puis réessaie.
+          </div>
+        ) : null}
+
         <div className="rounded-xl border bg-card p-4">
           <div className="text-sm font-medium">Thème</div>
           <div className="mt-1 text-sm text-muted-foreground">
@@ -247,21 +279,23 @@ export default function PreferencesPage() {
               Animation lors du passage à la carte suivante / précédente.
             </div>
 
-            <button
-              type="button"
-              className="mt-4 flex w-full items-center gap-3 rounded-lg border bg-background px-3 py-3 text-left"
-              onClick={() => onSetSlideTransitionEnabled(!slideTransitionEnabled)}
+            {/* Le `<label>` renvoie le clic vers la case : une seule cible
+                interactive, annoncée une seule fois par les lecteurs d'écran —
+                l'ancienne structure imbriquait deux `<button>`. */}
+            <label
+              htmlFor="slide-transition-enabled"
+              className="mt-4 flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-3 text-left"
             >
               <Checkbox
+                id="slide-transition-enabled"
                 checked={slideTransitionEnabled}
                 onCheckedChange={(v) => onSetSlideTransitionEnabled(Boolean(v))}
-                onClick={(e) => e.stopPropagation()}
               />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">Transition “glisser” entre les cartes</div>
                 <div className="mt-0.5 text-xs text-muted-foreground">Activée par défaut</div>
               </div>
-            </button>
+            </label>
           </div>
         ) : null}
 
@@ -279,7 +313,7 @@ export default function PreferencesPage() {
                   key={value}
                   type="button"
                   variant={newCardsPerDay === value ? "default" : "outline"}
-                  disabled={landingRedirectLoading || landingRedirectSaving}
+                  disabled={preferencesLoading || preferencesSaving}
                   onClick={() => saveNewCardsPerDay(value)}
                 >
                   {value}
@@ -303,7 +337,7 @@ export default function PreferencesPage() {
                   key={value}
                   type="button"
                   variant={doseCardsPerDay === value ? "default" : "outline"}
-                  disabled={landingRedirectLoading || landingRedirectSaving}
+                  disabled={preferencesLoading || preferencesSaving}
                   onClick={() => saveDoseCardsPerDay(value)}
                 >
                   {value}
@@ -320,24 +354,26 @@ export default function PreferencesPage() {
               Redirection automatique après la landing page.
             </div>
 
-            <button
-              type="button"
-              className="mt-4 flex w-full items-center gap-3 rounded-lg border bg-background px-3 py-3 text-left"
-              onClick={() => saveLandingRedirect({ enabled: !landingRedirectEnabled })}
-              aria-disabled={landingRedirectLoading || landingRedirectSaving}
+            <label
+              htmlFor="landing-redirect-enabled"
+              className={cn(
+                "mt-4 flex w-full items-center gap-3 rounded-lg border bg-background px-3 py-3 text-left",
+                preferencesLoading || preferencesSaving ? "opacity-60" : "cursor-pointer"
+              )}
             >
               <Checkbox
+                id="landing-redirect-enabled"
                 checked={landingRedirectEnabled}
+                disabled={preferencesLoading || preferencesSaving}
                 onCheckedChange={(v) => saveLandingRedirect({ enabled: Boolean(v) })}
-                onClick={(e) => e.stopPropagation()}
               />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">Activer la redirection</div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
-                  {landingRedirectLoading ? "Chargement…" : "Choisis ta page d’arrivée"}
+                  {preferencesLoading ? "Chargement…" : "Choisis ta page d’arrivée"}
                 </div>
               </div>
-            </button>
+            </label>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               {(
@@ -352,7 +388,7 @@ export default function PreferencesPage() {
                   key={key}
                   type="button"
                   variant={landingRedirectTarget === key ? "default" : "outline"}
-                  disabled={!landingRedirectEnabled || landingRedirectLoading || landingRedirectSaving}
+                  disabled={!landingRedirectEnabled || preferencesLoading || preferencesSaving}
                   onClick={() => saveLandingRedirect({ target: key })}
                 >
                   {label}
