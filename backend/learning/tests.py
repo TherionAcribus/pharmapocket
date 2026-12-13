@@ -24,6 +24,24 @@ class NextReviewStateTests(SimpleTestCase):
         self.assertEqual(update.level, 3)
         self.assertEqual(update.due_at, now + timedelta(days=7))
 
+    def test_failure_drops_two_levels(self):
+        # La sanction vaut partout, pas seulement en avance : un oubli au
+        # niveau 5 revient au niveau 3, pas au 4 — sinon la carte ne
+        # réapparaîtrait que dans 14 jours.
+        now = timezone.now()
+        update = next_review_state(level=5, rating="again", due_at=now - timedelta(hours=1), now=now)
+        self.assertEqual(update.level, 3)
+        self.assertEqual(update.due_at, now + timedelta(days=7))
+
+    def test_failure_at_low_level_bottoms_out_at_one(self):
+        now = timezone.now()
+        for level in (1, 2):
+            update = next_review_state(
+                level=level, rating="again", due_at=now - timedelta(hours=1), now=now
+            )
+            self.assertEqual(update.level, 1)
+            self.assertEqual(update.due_at, now + timedelta(days=1))
+
     def test_early_review_never_promotes(self):
         now = timezone.now()
         due_at = now + timedelta(days=5)
@@ -43,7 +61,8 @@ class NextReviewStateTests(SimpleTestCase):
     def test_early_failure_still_demotes(self):
         now = timezone.now()
         due_at = now + timedelta(days=5)
-        update = next_review_state(level=3, rating="again", due_at=due_at, now=now)
+        update = next_review_state(level=4, rating="again", due_at=due_at, now=now)
+        # Deux niveaux de sanction : l'oubli, même prématuré, coûte réellement.
         self.assertEqual(update.level, 2)
         self.assertEqual(update.due_at, now + timedelta(days=3))
 
@@ -174,9 +193,11 @@ class SrsApiTests(APITestCase):
         )
 
         srs = self._review("again")
-        self.assertEqual(srs["level"], 2)
+        # Niveau 3 − 2 niveaux de sanction = retour au niveau 1, échéance à demain.
+        self.assertEqual(srs["level"], 1)
         state = self._srs_state()
-        self.assertLess(state.due_at, timezone.now() + timedelta(days=4))
+        self.assertGreater(state.due_at, timezone.now())
+        self.assertLess(state.due_at, timezone.now() + timedelta(days=2))
 
     def test_due_review_still_promotes(self):
         """La règle des revues en avance ne doit pas freiner le flux normal."""

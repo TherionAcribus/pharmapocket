@@ -144,7 +144,10 @@ Référence code : `backend/learning/srs.py` (`LEITNER_INTERVAL_DAYS_BY_LEVEL`).
 Notes (rating) :
 - `know` : la carte monte d’un niveau (+1), max 5
 - `medium` : la carte reste au même niveau
-- `again` : la carte descend d’un niveau (-1), min 1
+- `again` : la carte descend de **deux** niveaux (-2), min 1 — un oubli signe
+  une mémoire défaillante ; avec -1, une carte niveau 5 ratée ne reviendrait
+  que dans 14 jours, bien trop tard. Le rejeu en fin de session offre déjà la
+  ré-exposition immédiate.
 
 ### Fonction de calcul
 Fichier : `backend/learning/srs.py`
@@ -200,8 +203,8 @@ voir `frontend/src/lib/reviewSession.ts`.
 ### Exemple B – carte L3 due, note « again »
 - Niveau courant : 3
 - Note : `again`
-- Niveau suivant : 2
-- Prochaine échéance : `now + 3 jours`
+- Niveau suivant : 1 (-2, plancher)
+- Prochaine échéance : `now + 1 jour`
 
 ### Exemple C – carte L5, note « know »
 - Niveau courant : 5

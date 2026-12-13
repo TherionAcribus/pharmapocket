@@ -33,7 +33,12 @@ def next_leitner_state(*, level: int, rating: Rating, now=None) -> SRSUpdate:
     if rating == "know":
         next_level = min(5, current + 1)
     elif rating == "again":
-        next_level = max(1, current - 1)
+        # Deux niveaux de sanction, pas un : un oubli signe une mémoire
+        # défaillante, pas un simple fléchissement — une carte niveau 5 qui ne
+        # redescendrait que d'un niveau ne reviendrait que dans 14 jours,
+        # bien trop tard. Le rejeu en fin de session offre déjà la
+        # re-exposition immédiate.
+        next_level = max(1, current - 2)
     else:
         next_level = current
 
