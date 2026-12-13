@@ -1,4 +1,4 @@
-type Rgb = readonly [number, number, number];
+import { contrastRatio, parseHexColor, type Rgb } from "./colorMath.ts";
 
 export const THUMB_PATTERN_OPACITY = 0.1;
 export const THUMB_DARKEN_OVERLAY_ALPHA = 0.06;
@@ -17,42 +17,12 @@ export type ThumbContrastResult = {
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
 
-function parseHexColor(value: string): Rgb | null {
-  const match = /^#([0-9a-f]{6})$/i.exec(value.trim());
-  if (!match) return null;
-  const hex = match[1];
-  return [
-    Number.parseInt(hex.slice(0, 2), 16),
-    Number.parseInt(hex.slice(2, 4), 16),
-    Number.parseInt(hex.slice(4, 6), 16),
-  ];
-}
-
 function composite(foreground: Rgb, background: Rgb, alpha: number): Rgb {
   return [
     foreground[0] * alpha + background[0] * (1 - alpha),
     foreground[1] * alpha + background[1] * (1 - alpha),
     foreground[2] * alpha + background[2] * (1 - alpha),
   ];
-}
-
-function linearChannel(value: number): number {
-  const channel = value / 255;
-  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-}
-
-function relativeLuminance(color: Rgb): number {
-  return (
-    0.2126 * linearChannel(color[0]) +
-    0.7152 * linearChannel(color[1]) +
-    0.0722 * linearChannel(color[2])
-  );
-}
-
-function contrastRatio(first: Rgb, second: Rgb): number {
-  const lighter = Math.max(relativeLuminance(first), relativeLuminance(second));
-  const darker = Math.min(relativeLuminance(first), relativeLuminance(second));
-  return (lighter + 0.05) / (darker + 0.05);
 }
 
 /**

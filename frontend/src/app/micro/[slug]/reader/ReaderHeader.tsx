@@ -157,7 +157,7 @@ export function ReaderHeader({
           {message.action ? (
             <Link
               href={message.action.href}
-              className="font-medium text-primary underline underline-offset-2"
+              className="font-medium text-primary-text underline underline-offset-2"
             >
               {message.action.label}
             </Link>

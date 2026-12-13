@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ACCENT_COLOR_INIT_SCRIPT, normalizeHexColor, pickReadableForeground } from "./accentColor.ts";
+import {
+  ACCENT_COLOR_INIT_SCRIPT,
+  normalizeHexColor,
+  pickReadableForeground,
+  pickTextVariant,
+} from "./accentColor.ts";
+import { contrastRatio as contrastRatioRgb, parseHexColor } from "./colorMath.ts";
 
 /**
- * `pickReadableForeground` décide de la couleur du texte des boutons d'accent :
+ * `pickReadableForeground` décide de la couleur du texte des boutons d'accent,
+ * `pickTextVariant` celle des textes accentués sur les surfaces de l'app :
  * ces tests vérifient que le contraste reste le meilleur possible, y compris
  * sur les teintes intermédiaires où l'ancien seuil de luminance fixe (0.5)
  * renvoyait du blanc peu lisible.
@@ -15,16 +22,10 @@ const DARK_FOREGROUND = "oklch(0.145 0 0)";
 
 /** Ratio de contraste WCAG entre deux couleurs hex `#RRGGBB`. */
 function contrastRatio(hexA: string, hexB: string): number {
-  const luminance = (hex: string) => {
-    const channel = (start: number) => {
-      const s = parseInt(hex.slice(start, start + 2), 16) / 255;
-      return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-    };
-    return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-  };
-  const a = luminance(hexA);
-  const b = luminance(hexB);
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const a = parseHexColor(hexA);
+  const b = parseHexColor(hexB);
+  assert.ok(a && b, "couleurs de test invalides");
+  return contrastRatioRgb(a, b);
 }
 
 describe("normalizeHexColor", () => {
@@ -84,11 +85,57 @@ describe("pickReadableForeground", () => {
   });
 });
 
+describe("pickTextVariant", () => {
+  it("laisse intacte une couleur déjà lisible", () => {
+    assert.equal(pickTextVariant("#1a1a1a", "light"), "#1a1a1a");
+    assert.equal(pickTextVariant("#f0f0f0", "dark"), "#f0f0f0");
+  });
+
+  it("assombrit les accents trop clairs pour le mode clair, sans changer la teinte", () => {
+    for (const hex of ["#f5b700", "#ff7a00", "#00b894"]) {
+      const variant = pickTextVariant(hex, "light");
+      assert.ok(variant, hex);
+      assert.notEqual(variant, hex, `${hex} devrait être corrigé`);
+      assert.ok(contrastRatio(variant, "#ffffff") >= 4.5, `${variant} vs blanc`);
+      // La correction assombrit mais garde la couleur dominante d'origine.
+      const rgb = parseHexColor(variant)!;
+      const original = parseHexColor(hex)!;
+      const dominant = original.indexOf(Math.max(...original));
+      assert.equal(rgb[dominant], Math.max(...rgb), `${hex} : teinte dominante perdue`);
+    }
+  });
+
+  it("éclaircit les accents trop sombres pour le mode sombre", () => {
+    for (const hex of ["#0a0a0a", "#1a2a6a"]) {
+      const variant = pickTextVariant(hex, "dark");
+      assert.ok(variant, hex);
+      assert.notEqual(variant, hex, `${hex} devrait être corrigé`);
+      assert.ok(contrastRatio(variant, "#404040") >= 4.5, `${variant} vs surface sombre`);
+    }
+  });
+
+  it("ne corrige jamais plus que nécessaire", () => {
+    // `#ff0000` est à 4.0:1 sur blanc : une petite réduction de luminosité
+    // suffit, la variante doit rester un rouge franc et pas virer au noir.
+    const variant = pickTextVariant("#ff0000", "light");
+    assert.ok(variant);
+    const rgb = parseHexColor(variant)!;
+    assert.ok(rgb[0] > 150, `rouge trop dénaturé : ${variant}`);
+    assert.ok(contrastRatio(variant, "#ffffff") >= 4.5);
+    assert.ok(contrastRatio(variant, "#ffffff") < 6, `${variant} corrigé au-delà du nécessaire`);
+  });
+
+  it("rejette les entrées invalides", () => {
+    assert.equal(pickTextVariant("pas-une-couleur", "light"), null);
+    assert.equal(pickTextVariant("", "dark"), null);
+  });
+});
+
 /**
  * Le script inline du `<head>` est sérialisé hors du bundle et ne peut pas
  * importer le module : ces tests le rejouent avec un DOM simulé pour garantir
  * qu'il prend exactement les mêmes décisions que la logique hydratée — sinon
- * le texte des boutons changerait de couleur au chargement de React.
+ * l'interface changerait de couleur au chargement de React.
  */
 function runInitScript(stored: string | null): Record<string, string> {
   const props: Record<string, string> = {};
@@ -111,13 +158,24 @@ function runInitScript(stored: string | null): Record<string, string> {
 
 describe("script inline d'initialisation", () => {
   it("pose les mêmes couleurs que la logique du module", () => {
-    for (const hex of ["#ff7a00", "#00b894", "#2d74da", "#f5b700", "#0a0a0a", "#888888"]) {
+    const probes = [
+      "#ff7a00",
+      "#00b894",
+      "#2d74da",
+      "#f5b700",
+      "#0a0a0a",
+      "#888888",
+      "#ff0000",
+      "#000000",
+      "#ffffff",
+    ];
+    for (const hex of probes) {
       const props = runInitScript(hex);
       assert.equal(props["--primary"], hex, hex);
       assert.equal(props["--ring"], hex, hex);
-      assert.equal(props["--sidebar-primary"], hex, hex);
-      assert.equal(props["--sidebar-ring"], hex, hex);
       assert.equal(props["--primary-foreground"], pickReadableForeground(hex), hex);
+      assert.equal(props["--primary-text-light"], pickTextVariant(hex, "light"), `${hex} light`);
+      assert.equal(props["--primary-text-dark"], pickTextVariant(hex, "dark"), `${hex} dark`);
     }
   });
 

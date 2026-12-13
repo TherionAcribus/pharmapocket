@@ -20,7 +20,7 @@ export function RecapPointsList({ points, title, className }: RecapPointsListPro
     <div className={cn("rounded-xl border bg-card", className)}>
       {title ? (
         <div className="flex items-center gap-2 border-b px-4 py-3">
-          <ListChecks className="size-4 text-primary" />
+          <ListChecks className="size-4 text-primary-text" />
           <span className="text-sm font-semibold">{title}</span>
         </div>
       ) : null}
@@ -80,7 +80,7 @@ export function ParentRecapLinks({ recapCards, className }: ParentRecapLinksProp
           className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 transition-colors hover:bg-accent"
         >
           <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
-            <FileText className="size-4 text-primary" />
+            <FileText className="size-4 text-primary-text" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-xs text-muted-foreground">Voir la fiche récap</div>

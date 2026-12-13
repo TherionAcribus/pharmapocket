@@ -10,6 +10,7 @@ import { CardTypeBadge, ParentRecapLinks, RecapPointsList } from "@/components/S
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { mediaUrl } from "@/lib/mediaUrl";
+import { THUMB_LABEL_FOREGROUND_ALPHA } from "@/lib/thumbContrast";
 import { useThumbOverrides } from "@/lib/thumbOverrides";
 import { cn } from "@/lib/utils";
 import type { MicroArticleDetail } from "@/lib/types";
@@ -226,7 +227,7 @@ export function ReaderCard({
             className="max-w-full truncate border-transparent"
             style={{
               backgroundColor: headerMeta.visual.bg,
-              color: "rgba(255,255,255,0.96)",
+              color: `rgba(255,255,255,${THUMB_LABEL_FOREGROUND_ALPHA})`,
             }}
           >
             <ThemeIcon theme={headerMeta.theme} size={14} />

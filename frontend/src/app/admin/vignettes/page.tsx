@@ -454,7 +454,7 @@ export default function AdminVignettesPage() {
                             className={cn(
                               "rounded border px-1.5 py-0.5 text-[10px] font-medium",
                               r
-                                ? "border-primary/30 bg-primary/5 text-primary"
+                                ? "border-primary/30 bg-primary/5 text-primary-text"
                                 : "border-muted-foreground/30 text-muted-foreground"
                             )}
                           >
