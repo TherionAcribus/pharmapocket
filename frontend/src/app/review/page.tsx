@@ -22,6 +22,12 @@ import {
   REVIEW_DEFAULT_ONLY_DUE,
   REVIEW_DEFAULT_SCOPE,
 } from "@/lib/review";
+import {
+  initialReviewSession,
+  rateCard as rateSessionCard,
+  skipCard as skipSessionCard,
+  type ReviewSessionState,
+} from "@/lib/reviewSession";
 import type { SrsNextQuery, SrsScope } from "@/lib/api/srs";
 import type { SrsNext, SrsRating } from "@/lib/types";
 
@@ -37,6 +43,8 @@ type Filters = {
 
 /** Carte servie par la file. La file de rejeu en garde une copie locale. */
 type ReviewCard = NonNullable<SrsNext["card"]>;
+
+const freshSession = (): ReviewSessionState<ReviewCard> => initialReviewSession();
 
 const DEFAULT_FILTERS: Filters = {
   scope: REVIEW_DEFAULT_SCOPE,
@@ -65,15 +73,10 @@ export default function ReviewPage() {
   }, [decks]);
 
   const [revealed, setRevealed] = React.useState(false);
-  const [sessionCount, setSessionCount] = React.useState(0);
-  // Détail des notes données pendant la session, pour le bilan de fin.
-  const [ratingCounts, setRatingCounts] = React.useState({ know: 0, medium: 0, again: 0 });
-  // Cartes passées : retirées de la file *pour cette session seulement*, le
-  // serveur n'en garde aucune trace et les resservira la prochaine fois.
-  const [skipped, setSkipped] = React.useState<number[]>([]);
-  // Cartes notées « À revoir » : leur échéance serveur repart à demain, mais on
-  // les repropose avant la fin de la session, une fois la file épuisée.
-  const [replay, setReplay] = React.useState<ReviewCard[]>([]);
+  // File de rejeu, exclusions et compteurs : la machine à états vit dans
+  // `lib/reviewSession.ts`, où les tests la verrouillent — la page ne fait que
+  // brancher ses transitions sur les requêtes.
+  const [session, setSession] = React.useState<ReviewSessionState<ReviewCard>>(freshSession);
   const [started, setStarted] = React.useState(false);
   const [optionsOpen, setOptionsOpen] = React.useState(false);
   const [scopeError, setScopeError] = React.useState<string | null>(null);
@@ -83,9 +86,9 @@ export default function ReviewPage() {
       scope,
       deck_id: scope === "deck" ? deckId : undefined,
       only_due: onlyDue,
-      exclude_ids: skipped,
+      exclude_ids: session.skipped,
     }),
-    [deckId, onlyDue, scope, skipped]
+    [deckId, onlyDue, scope, session.skipped]
   );
 
   // La session ne démarre jamais toute seule : `started` n'est vrai qu'après un
@@ -114,7 +117,8 @@ export default function ReviewPage() {
   // carte passée ne revient qu'à la session suivante, et une carte notée « À
   // revoir » ne compte plus comme due côté serveur alors qu'on va la rejouer.
   // En mode « tout », la file ne se vide pas — inutile d'y ajouter le rejeu.
-  const remaining = Math.max(0, queueCount - skipped.length) + (onlyDue ? replay.length : 0);
+  const remaining =
+    Math.max(0, queueCount - session.skipped.length) + (onlyDue ? session.replay.length : 0);
 
   const requestError = queryError ?? rateMutation.error;
   const error = scopeError ?? requestError?.message ?? null;
@@ -122,15 +126,12 @@ export default function ReviewPage() {
   const serverCard = current?.card ?? null;
   // La file locale ne prend le relais qu'une fois le serveur à sec : une carte
   // ratée revient en fin de session, pas juste après.
-  const activeCard = serverCard ?? replay[0] ?? null;
+  const activeCard = serverCard ?? session.replay[0] ?? null;
 
   const resetSession = () => {
     setStarted(false);
     setRevealed(false);
-    setSessionCount(0);
-    setRatingCounts({ know: 0, medium: 0, again: 0 });
-    setSkipped([]);
-    setReplay([]);
+    setSession(freshSession());
     setScopeError(null);
   };
 
@@ -157,10 +158,7 @@ export default function ReviewPage() {
     if (patch) setFilters(next);
     setScopeError(null);
     setRevealed(false);
-    setSessionCount(0);
-    setRatingCounts({ know: 0, medium: 0, again: 0 });
-    setSkipped([]);
-    setReplay([]);
+    setSession(freshSession());
     setStarted(true);
   };
 
@@ -169,36 +167,18 @@ export default function ReviewPage() {
   const skipCard = () => {
     if (!activeCard || busy) return;
     setRevealed(false);
-    if (!serverCard) {
-      // Carte déjà rejouée : elle repart simplement en fin de file locale.
-      setReplay((prev) => [...prev.filter((c) => c.id !== activeCard.id), activeCard]);
-      return;
-    }
-    // Redemander la même requête redonnerait la même carte (la file est servie
-    // par échéance puis par id) : c'est l'exclusion qui la fait avancer.
-    setSkipped((prev) => (prev.includes(activeCard.id) ? prev : [...prev, activeCard.id]));
+    setSession((prev) => skipSessionCard(prev, activeCard, serverCard));
   };
 
   const onRate = async (rating: SrsRating) => {
     if (!activeCard || busy) return;
     const card = activeCard;
     const applyLocal = () => {
-      setSessionCount((v) => v + 1);
-      setRatingCounts((prev) => ({ ...prev, [rating]: prev[rating] + 1 }));
       setRevealed(false);
-      // « À revoir » remet la carte en fin de file locale — le serveur, lui, ne
-      // la redonnera pas avant demain. Toute autre note l'en retire, y compris
-      // quand on rattrape une carte déjà rejouée.
-      setReplay((prev) => {
-        const rest = prev.filter((c) => c.id !== card.id);
-        return rating === "again" ? [...rest, card] : rest;
-      });
+      setSession((prev) => rateSessionCard(prev, card, rating, serverCard).state);
     };
-    // Une carte rejouée (la file serveur est à sec) n'est pas renvoyée au
-    // serveur : son échec initial y est déjà enregistré — niveau abaissé,
-    // échéance repartie. Poster la note du rejeu referait monter la carte
-    // dans la foulée, et l'oubli ne coûterait rien. Le rejeu ne sert qu'à
-    // refaire passer la carte sous les yeux, sans toucher à l'état SRS.
+    // Une carte du rejeu n'est pas repostée au serveur (voir reviewSession.ts) :
+    // la transition est purement locale et ne peut donc pas échouer.
     if (!serverCard) {
       applyLocal();
       return;
@@ -417,15 +397,15 @@ export default function ReviewPage() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="text-sm font-semibold">Session</div>
         <Badge variant="secondary">
-          {sessionCount} {pluralize(sessionCount, "revue")}
+          {session.sessionCount} {pluralize(session.sessionCount, "revue")}
         </Badge>
         {counts ? (
           <Badge variant="outline">
             {remaining} {pluralize(remaining, "restante")}
           </Badge>
         ) : null}
-        {replay.length ? (
-          <Badge variant="outline">{replay.length} à rejouer</Badge>
+        {session.replay.length ? (
+          <Badge variant="outline">{session.replay.length} à rejouer</Badge>
         ) : null}
         <div className="flex-1" />
         <Button type="button" size="sm" variant="ghost" onClick={backToOptions}>
@@ -446,18 +426,19 @@ export default function ReviewPage() {
         </div>
       ) : !activeCard ? (
         <div className="space-y-3">
-          {sessionCount > 0 ? (
+          {session.sessionCount > 0 ? (
             <div>
               <div className="text-sm font-semibold">Session terminée</div>
               <div className="mt-1 text-sm text-muted-foreground">
-                {sessionCount} {pluralize(sessionCount, "carte")}{" "}
-                {pluralize(sessionCount, "revue")}
+                {session.sessionCount} {pluralize(session.sessionCount, "carte")}{" "}
+                {pluralize(session.sessionCount, "revue")}
               </div>
-              {ratingCounts.know + ratingCounts.medium + ratingCounts.again > 0 ? (
+              {session.ratingCounts.know + session.ratingCounts.medium + session.ratingCounts.again >
+              0 ? (
                 <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">
-                  {ratingCounts.know ? <div>Je sais : {ratingCounts.know}</div> : null}
-                  {ratingCounts.medium ? <div>Moyen : {ratingCounts.medium}</div> : null}
-                  {ratingCounts.again ? <div>À revoir : {ratingCounts.again}</div> : null}
+                  {session.ratingCounts.know ? <div>Je sais : {session.ratingCounts.know}</div> : null}
+                  {session.ratingCounts.medium ? <div>Moyen : {session.ratingCounts.medium}</div> : null}
+                  {session.ratingCounts.again ? <div>À revoir : {session.ratingCounts.again}</div> : null}
                 </div>
               ) : null}
             </div>
