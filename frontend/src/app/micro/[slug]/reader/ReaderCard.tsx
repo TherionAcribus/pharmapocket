@@ -248,7 +248,7 @@ export function ReaderCard({
             html={data.answer_express}
             className={cn(
               "prose prose-zinc max-w-none text-[1.05rem] leading-relaxed text-foreground dark:prose-invert",
-              largeText ? "text-[1.15rem]" : ""
+              largeText ? "text-[1.25rem]" : ""
             )}
           />
         </div>
@@ -296,18 +296,9 @@ export function ReaderCard({
       ) : null}
 
       {hasDetails ? (
-        <div className="mt-4 space-y-2">
-          <button
-            type="button"
-            className="mx-auto flex items-center justify-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs text-muted-foreground"
-            onClick={onOpenDetails}
-            aria-label="Glisser pour ouvrir les détails et sources"
-          >
-            <span>Glisser pour détails & sources</span>
-            <ChevronUpIcon className="size-4" />
-          </button>
-
+        <div className="mt-4">
           <Button type="button" className="w-full" onClick={onOpenDetails}>
+            <ChevronUpIcon className="size-4" />
             Voir détails & sources
           </Button>
         </div>

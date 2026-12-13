@@ -39,8 +39,25 @@ export default function ReaderClient({ data }: { data: MicroArticleDetail }) {
 
   const [openDetails, setOpenDetails] = React.useState(false);
   const [deckPickerOpen, setDeckPickerOpen] = React.useState(false);
+  // La préférence de taille de texte vit dans le localStorage, donc côté
+  // client seulement : on la lit après montage pour ne pas faire diverger
+  // le rendu serveur.
   const [largeText, setLargeText] = React.useState(false);
   const [message, setMessage] = React.useState<ReaderMessage | null>(null);
+
+  React.useEffect(() => {
+    if (window.localStorage.getItem("pp_reader_large_text") === "1") {
+      setLargeText(true);
+    }
+  }, []);
+
+  const toggleLargeText = React.useCallback(() => {
+    setLargeText((v) => {
+      const next = !v;
+      window.localStorage.setItem("pp_reader_large_text", next ? "1" : "0");
+      return next;
+    });
+  }, []);
 
   const loginHref = useLoginHref();
 
@@ -148,14 +165,12 @@ export default function ReaderClient({ data }: { data: MicroArticleDetail }) {
         isLoggedIn={isLoggedIn}
         saved={saved}
         isRead={isRead}
-        hasDetails={sections.hasDetails}
         message={message}
         onBack={onBack}
-        onToggleTextSize={() => setLargeText((v) => !v)}
+        onToggleTextSize={toggleLargeText}
         onToggleSaved={() => void toggleSaved("button")}
         onToggleRead={toggleRead}
         onOpenDeckPicker={openDeckPicker}
-        onOpenDetails={() => setOpenDetails(true)}
       />
 
       <main className="mx-auto w-full max-w-3xl px-4 py-6">

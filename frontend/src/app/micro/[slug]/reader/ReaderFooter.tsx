@@ -18,23 +18,26 @@ export function ReaderFooter({ positionText, hasDeck, onPrev, onNext }: ReaderFo
       <div>{positionText ?? ""}</div>
       {hasDeck ? (
         <div className="flex items-center gap-2">
+          {/* size-11 : cible tactile de 44px, tailwind-merge écrase le size-8 du variant. */}
           <Button
             type="button"
             size="icon-sm"
             variant="ghost"
+            className="size-11"
             aria-label="Précédent"
             onClick={onPrev}
           >
-            <ChevronLeftIcon className="size-4" />
+            <ChevronLeftIcon className="size-5" />
           </Button>
           <Button
             type="button"
             size="icon-sm"
             variant="ghost"
+            className="size-11"
             aria-label="Suivant"
             onClick={onNext}
           >
-            <ChevronRightIcon className="size-4" />
+            <ChevronRightIcon className="size-5" />
           </Button>
         </div>
       ) : (

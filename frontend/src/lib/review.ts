@@ -30,3 +30,12 @@ export function formatDueCount(count: number): string {
 export function pluralCards(count: number): string {
   return count > 1 ? `${count} cartes` : `${count} carte`;
 }
+
+/**
+ * Pluriel francophone simple, pour éviter le « (s) » anglais : « 1 revue » /
+ * « 2 revues ». Le pluriel par défaut ajoute un « s » ; `plural` sert aux
+ * formes irrégulières.
+ */
+export function pluralize(count: number, singular: string, plural?: string): string {
+  return count > 1 ? (plural ?? `${singular}s`) : singular;
+}

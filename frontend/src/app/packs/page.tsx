@@ -5,29 +5,15 @@ import Link from "next/link";
 
 import { ExploreTabs } from "@/components/ExploreTabs";
 import { MobileScaffold } from "@/components/MobileScaffold";
-import { Button } from "@/components/ui/button";
 import { mediaUrl } from "@/lib/mediaUrl";
 import { useOfficialPacks } from "@/lib/queries/decks";
-import { useMe } from "@/lib/queries/session";
 
 export default function PacksPage() {
-  const { data: me } = useMe();
-  const isLoggedIn = Boolean(me);
-
-  const { data: packs = [], isPending, isFetching, error, refetch } = useOfficialPacks();
+  const { data: packs = [], isPending, error } = useOfficialPacks();
 
   return (
     <MobileScaffold title="Packs" contentClassName="space-y-4">
       <ExploreTabs />
-
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-xs text-muted-foreground">
-          {isLoggedIn ? "Connecté" : "Mode invité"}
-        </div>
-        <Button type="button" variant="outline" onClick={() => void refetch()} disabled={isFetching}>
-          {isFetching ? "Actualisation…" : "Actualiser"}
-        </Button>
-      </div>
 
       {error ? (
         <div className="rounded-md border bg-destructive/5 p-2 text-sm text-destructive">
@@ -68,8 +54,24 @@ export default function PacksPage() {
                       {p.cards_count} carte(s)
                       {p.estimated_minutes != null ? ` · ${p.estimated_minutes} min` : ""}
                       {p.difficulty ? ` · ${p.difficulty}` : ""}
-                      {p.progress ? ` · ${p.progress.progress_pct}%` : ""}
                     </div>
+                    {p.progress ? (
+                      <div className="mt-2 flex items-center gap-2">
+                        <div
+                          className="h-1.5 flex-1 rounded-full bg-muted"
+                          role="progressbar"
+                          aria-valuenow={p.progress.progress_pct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        >
+                          <div
+                            className="h-full rounded-full bg-primary"
+                            style={{ width: `${p.progress.progress_pct}%` }}
+                          />
+                        </div>
+                        <div className="text-xs text-muted-foreground">{p.progress.progress_pct}%</div>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </Link>

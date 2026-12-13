@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Search, X } from "lucide-react";
 
 import { FilterSheet } from "@/components/FilterSheet";
 import { MicroCard } from "@/components/MicroCard";
@@ -11,6 +12,42 @@ import { useFeed, useReadStates } from "@/lib/queries/content";
 import { useMe } from "@/lib/queries/session";
 import { getLocalReadState } from "@/lib/progressStore";
 import type { FeedQuery } from "@/lib/api/feed";
+
+function SearchForm({
+  q,
+  onQChange,
+  onSubmit,
+  onClear,
+}: {
+  q: string;
+  onQChange: (value: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+  onClear: () => void;
+}) {
+  return (
+    <form onSubmit={onSubmit} className="flex gap-2">
+      <Input
+        value={q}
+        onChange={(e) => onQChange(e.target.value)}
+        placeholder="Rechercher (ex: metformine)…"
+      />
+      <Button type="submit" size="icon" aria-label="Rechercher">
+        <Search />
+      </Button>
+      {q.trim() ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          aria-label="Effacer la recherche"
+          onClick={onClear}
+        >
+          <X />
+        </Button>
+      ) : null}
+    </form>
+  );
+}
 
 export function FeedClient({
   basePath = "/discover",
@@ -133,33 +170,13 @@ export function FeedClient({
           </div>
           {showSearch ? (
             <div className="mx-auto w-full max-w-3xl px-4 pb-3">
-              <form onSubmit={onSubmitSearch} className="flex gap-2">
-                <Input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Rechercher (ex: metformine)…"
-                />
-                <Button type="submit">OK</Button>
-                <Button type="button" variant="outline" onClick={clearSearch}>
-                  Effacer
-                </Button>
-              </form>
+              <SearchForm q={q} onQChange={setQ} onSubmit={onSubmitSearch} onClear={clearSearch} />
             </div>
           ) : null}
         </header>
       ) : (
         showSearch ? (
-          <form onSubmit={onSubmitSearch} className="flex gap-2">
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Rechercher (ex: metformine)…"
-            />
-            <Button type="submit">OK</Button>
-            <Button type="button" variant="outline" onClick={clearSearch}>
-              Effacer
-            </Button>
-          </form>
+          <SearchForm q={q} onQChange={setQ} onSubmit={onSubmitSearch} onClear={clearSearch} />
         ) : null
       )}
 

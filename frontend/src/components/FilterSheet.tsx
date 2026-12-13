@@ -23,6 +23,14 @@ import { TaxonomyNode } from "@/lib/types";
 type Taxonomy = "pharmacologie" | "maladies" | "classes" | "theme" | "medicament";
 type Scope = "exact" | "subtree";
 
+const TAXONOMIES: { value: Taxonomy; label: string }[] = [
+  { value: "theme", label: "Thème" },
+  { value: "medicament", label: "Médicament" },
+  { value: "pharmacologie", label: "Pharmacologie" },
+  { value: "maladies", label: "Maladies" },
+  { value: "classes", label: "Classes" },
+];
+
 function parseTags(sp: URLSearchParams): string[] {
   const raw = sp.get("tags");
   if (!raw) return [];
@@ -107,7 +115,6 @@ export function FilterSheet({ basePath = "/discover" }: { basePath?: string }) {
   const currentTaxonomy = useMemo(() => parseTaxonomy(sp), [sp]);
   const currentScope = useMemo(() => parseScope(sp) ?? "subtree", [sp]);
   const currentNode = useMemo(() => parseNode(sp), [sp]);
-  const currentQ = sp.get("q") ?? "";
 
   const [tagQuery, setTagQuery] = useState("");
   const { data: tags = [], isPending: loadingTags } = useTags(tagQuery, 200);
@@ -119,20 +126,22 @@ export function FilterSheet({ basePath = "/discover" }: { basePath?: string }) {
     const set = new Set(currentTags);
     if (set.has(slug)) set.delete(slug);
     else set.add(slug);
-    router.push(buildUrl(basePath, sp, { tags: Array.from(set).join(",") || null }));
+    router.replace(buildUrl(basePath, sp, { tags: Array.from(set).join(",") || null }));
   };
 
   const setScope = (scope: Scope) => {
-    router.push(buildUrl(basePath, sp, { scope }));
+    router.replace(buildUrl(basePath, sp, { scope }));
   };
 
   const setNode = (id: number) => {
-    router.push(buildUrl(basePath, sp, { taxonomy, node: String(id), scope: currentScope }));
+    router.replace(buildUrl(basePath, sp, { taxonomy, node: String(id), scope: currentScope }));
   };
 
   const clearAll = () => {
-    router.push(basePath);
+    router.replace(basePath);
   };
+
+  const activeFilterCount = currentTags.length + (currentNode != null ? 1 : 0);
 
   const selectedTagBadges = currentTags.map((t) => (
     <Badge key={t} variant="secondary" className="truncate">
@@ -143,20 +152,26 @@ export function FilterSheet({ basePath = "/discover" }: { basePath?: string }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="secondary">Filtres</Button>
+        <Button variant={activeFilterCount > 0 ? "default" : "secondary"}>
+          Filtres
+          {activeFilterCount > 0 ? (
+            <span className="rounded-full bg-primary-foreground px-1.5 text-[10px] font-semibold text-primary">
+              {activeFilterCount}
+            </span>
+          ) : null}
+        </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-[360px] sm:w-[420px]">
         <SheetHeader>
           <SheetTitle>Filtres</SheetTitle>
           <SheetDescription>
-            Ajuste les tags et catégories. L’état est synchronisé dans l’URL.
+            Filtre par tags et catégories.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <div className="text-xs text-muted-foreground truncate">q={currentQ || "—"}</div>
+        <div className="mt-4 flex items-center justify-end gap-2">
           <Button variant="outline" size="sm" onClick={clearAll}>
-            Reset
+            Réinitialiser
           </Button>
         </div>
 
@@ -198,20 +213,20 @@ export function FilterSheet({ basePath = "/discover" }: { basePath?: string }) {
         <Separator className="my-4" />
 
         <div className="space-y-3">
-          <div className="text-sm font-semibold">Taxonomy</div>
+          <div className="text-sm font-semibold">Catégories</div>
 
           <div className="flex flex-wrap gap-2">
-            {(["theme", "medicament", "pharmacologie", "maladies", "classes"] as Taxonomy[]).map((t) => (
+            {TAXONOMIES.map((t) => (
               <Button
-                key={t}
-                variant={taxonomy === t ? "default" : "outline"}
+                key={t.value}
+                variant={taxonomy === t.value ? "default" : "outline"}
                 size="sm"
                 onClick={() => {
-                  setTaxonomy(t);
-                  router.push(buildUrl(basePath, sp, { taxonomy: t }));
+                  setTaxonomy(t.value);
+                  router.replace(buildUrl(basePath, sp, { taxonomy: t.value }));
                 }}
               >
-                {t}
+                {t.label}
               </Button>
             ))}
           </div>
@@ -222,14 +237,14 @@ export function FilterSheet({ basePath = "/discover" }: { basePath?: string }) {
               size="sm"
               onClick={() => setScope("subtree")}
             >
-              Subtree
+              Avec sous-catégories
             </Button>
             <Button
               variant={currentScope === "exact" ? "default" : "outline"}
               size="sm"
               onClick={() => setScope("exact")}
             >
-              Exact
+              Catégorie exacte
             </Button>
           </div>
 

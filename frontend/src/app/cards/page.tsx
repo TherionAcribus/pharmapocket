@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Plus } from "lucide-react";
 
 import { LoginCta } from "@/components/LoginCta";
 import { MobileScaffold } from "@/components/MobileScaffold";
@@ -60,6 +61,7 @@ export default function CardsPage() {
 
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [newDeckName, setNewDeckName] = React.useState<string>("");
+  const [newDeckOpen, setNewDeckOpen] = React.useState(false);
 
   const [selectMode, setSelectMode] = React.useState(false);
   const [selectedCardIds, setSelectedCardIds] = React.useState<number[]>([]);
@@ -103,6 +105,7 @@ export default function CardsPage() {
       const created = await createDeckMutation.mutateAsync(name);
       setSelectedDeckId(created.id);
       setNewDeckName("");
+      setNewDeckOpen(false);
     } catch (e) {
       setActionError(toErrorMessage(e));
     }
@@ -205,16 +208,29 @@ export default function CardsPage() {
 
             <Separator className="my-4" />
 
-            <div className="flex gap-2">
-              <Input
-                value={newDeckName}
-                onChange={(e) => setNewDeckName(e.target.value)}
-                placeholder="Nouveau deck…"
-              />
-              <Button type="button" onClick={() => void onCreateDeck()} disabled={isCreatingDeck}>
-                Créer
+            {newDeckOpen ? (
+              <div className="flex gap-2">
+                <Input
+                  value={newDeckName}
+                  onChange={(e) => setNewDeckName(e.target.value)}
+                  placeholder="Nouveau deck…"
+                  autoFocus
+                />
+                <Button type="button" onClick={() => void onCreateDeck()} disabled={isCreatingDeck}>
+                  Créer
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setNewDeckOpen(true)}
+              >
+                <Plus />
+                Nouveau deck
               </Button>
-            </div>
+            )}
           </div>
 
           <div className="rounded-xl border bg-card p-4">
@@ -263,29 +279,33 @@ export default function CardsPage() {
                 {selectMode ? "Annuler" : "Sélectionner"}
               </Button>
 
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setSelectedCardIds((prev) => {
-                    if (prev.length === items.length) return [];
-                    return items.map((i) => i.id);
-                  });
-                }}
-                disabled={!selectMode || !items.length}
-              >
-                Tout
-              </Button>
+              {selectMode ? (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedCardIds((prev) => {
+                        if (prev.length === items.length) return [];
+                        return items.map((i) => i.id);
+                      });
+                    }}
+                    disabled={!items.length}
+                  >
+                    Tout
+                  </Button>
 
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => onRemoveSelectedCards()}
-                disabled={!selectMode || !selectedCardIds.length || deckActionLoading}
-              >
-                Retirer ({selectedCardIds.length})
-              </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => onRemoveSelectedCards()}
+                    disabled={!selectedCardIds.length || deckActionLoading}
+                  >
+                    Retirer ({selectedCardIds.length})
+                  </Button>
+                </>
+              ) : null}
             </div>
           </div>
 

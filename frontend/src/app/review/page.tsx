@@ -17,6 +17,7 @@ import { useRateSrsCard, useSrsCounts, useSrsNext } from "@/lib/queries/srs";
 import {
   availableCount,
   pluralCards,
+  pluralize,
   REVIEW_DEFAULT_ONLY_DUE,
   REVIEW_DEFAULT_SCOPE,
 } from "@/lib/review";
@@ -64,6 +65,8 @@ export default function ReviewPage() {
 
   const [revealed, setRevealed] = React.useState(false);
   const [sessionCount, setSessionCount] = React.useState(0);
+  // Détail des notes données pendant la session, pour le bilan de fin.
+  const [ratingCounts, setRatingCounts] = React.useState({ know: 0, medium: 0, again: 0 });
   // Cartes passées : retirées de la file *pour cette session seulement*, le
   // serveur n'en garde aucune trace et les resservira la prochaine fois.
   const [skipped, setSkipped] = React.useState<number[]>([]);
@@ -124,6 +127,7 @@ export default function ReviewPage() {
     setStarted(false);
     setRevealed(false);
     setSessionCount(0);
+    setRatingCounts({ know: 0, medium: 0, again: 0 });
     setSkipped([]);
     setReplay([]);
     setScopeError(null);
@@ -153,6 +157,7 @@ export default function ReviewPage() {
     setScopeError(null);
     setRevealed(false);
     setSessionCount(0);
+    setRatingCounts({ know: 0, medium: 0, again: 0 });
     setSkipped([]);
     setReplay([]);
     setStarted(true);
@@ -179,6 +184,7 @@ export default function ReviewPage() {
     try {
       await rateMutation.mutateAsync({ card_id: card.id, rating });
       setSessionCount((v) => v + 1);
+      setRatingCounts((prev) => ({ ...prev, [rating]: prev[rating] + 1 }));
       setRevealed(false);
       // « À revoir » remet la carte en fin de file locale — le serveur, lui, ne
       // la redonnera pas avant demain. Toute autre note l'en retire, y compris
@@ -191,6 +197,36 @@ export default function ReviewPage() {
       // `rateMutation.error` alimente déjà le bandeau d'erreur.
     }
   };
+
+  // Raccourcis clavier de la session : Entrée/Espace révèle, puis 1/2/3 note
+  // dans l'ordre visuel des boutons. On ignore tout ce qui vient d'un élément
+  // interactif (un bouton déjà focus, par exemple, réagit lui-même à Espace)
+  // ou accompagné d'un modificateur, pour ne pas voler les raccourcis du
+  // navigateur.
+  React.useEffect(() => {
+    if (!started || !activeCard) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("button, a, input, textarea, select, [contenteditable]")) return;
+      if (!revealed) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault(); // Espace scrollerait la page sinon.
+          setRevealed(true);
+        }
+        return;
+      }
+      if (busy) return;
+      const rating: SrsRating | null =
+        e.key === "1" ? "know" : e.key === "2" ? "medium" : e.key === "3" ? "again" : null;
+      if (rating) {
+        e.preventDefault();
+        void onRate(rating);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const deckName = decks.find((d) => d.id === deckId)?.name;
   const scopeLabel =
@@ -309,13 +345,16 @@ export default function ReviewPage() {
           {loadingCounts && !counts ? "—" : queueCount}
         </div>
         <div className="pb-0.5 text-sm text-muted-foreground">
-          {onlyDue ? "à revoir maintenant" : "carte(s) dans cette sélection"}
+          {onlyDue
+            ? "à revoir maintenant"
+            : `${pluralize(queueCount, "carte")} dans cette sélection`}
         </div>
       </div>
 
       {counts ? (
         <div className="mt-2 text-xs text-muted-foreground">
-          {counts.due} due(s) · {counts.new} nouvelle(s) · {laterCount} plus tard
+          {counts.due} {pluralize(counts.due, "due")} · {counts.new}{" "}
+          {pluralize(counts.new, "nouvelle")} · {laterCount} plus tard
         </div>
       ) : null}
 
@@ -364,8 +403,14 @@ export default function ReviewPage() {
     <div className="rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="text-sm font-semibold">Session</div>
-        <Badge variant="secondary">{sessionCount} revue(s)</Badge>
-        {counts ? <Badge variant="outline">{remaining} restante(s)</Badge> : null}
+        <Badge variant="secondary">
+          {sessionCount} {pluralize(sessionCount, "revue")}
+        </Badge>
+        {counts ? (
+          <Badge variant="outline">
+            {remaining} {pluralize(remaining, "restante")}
+          </Badge>
+        ) : null}
         {replay.length ? (
           <Badge variant="outline">{replay.length} à rejouer</Badge>
         ) : null}
@@ -377,21 +422,39 @@ export default function ReviewPage() {
 
       <Separator className="my-4" />
 
-      {busy ? (
+      {busy && !activeCard ? (
+        // Aucune carte à montrer : seul le chargement reste. Quand une carte
+        // est déjà affichée, on la garde visible (estompée) pendant la
+        // requête suivante plutôt que de faire clignoter l'écran.
         <div className="text-sm text-muted-foreground">Chargement…</div>
       ) : !activeCard ? (
         <div className="space-y-3">
-          <div className="text-sm text-muted-foreground">
-            {sessionCount > 0
-              ? "Session terminée : plus rien à revoir ici."
-              : "Aucune carte disponible pour ce filtre."}
-          </div>
+          {sessionCount > 0 ? (
+            <div>
+              <div className="text-sm font-semibold">Session terminée</div>
+              <div className="mt-1 text-sm text-muted-foreground">
+                {sessionCount} {pluralize(sessionCount, "carte")}{" "}
+                {pluralize(sessionCount, "revue")}
+              </div>
+              {ratingCounts.know + ratingCounts.medium + ratingCounts.again > 0 ? (
+                <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">
+                  {ratingCounts.know ? <div>Je sais : {ratingCounts.know}</div> : null}
+                  {ratingCounts.medium ? <div>Moyen : {ratingCounts.medium}</div> : null}
+                  {ratingCounts.again ? <div>À revoir : {ratingCounts.again}</div> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="text-sm text-muted-foreground">
+              Aucune carte disponible pour ce filtre.
+            </div>
+          )}
           <Button type="button" variant="outline" onClick={backToOptions}>
             Changer les options
           </Button>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className={cn("space-y-4 transition-opacity", busy ? "opacity-60" : "")}>
           <div>
             <div className="text-xs text-muted-foreground">Question</div>
             <div className="mt-1 text-lg font-semibold leading-snug">{activeCard.title}</div>
@@ -420,13 +483,19 @@ export default function ReviewPage() {
                   </div>
                 ) : null}
 
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" onClick={() => void onRate("know")} disabled={busy}>
+                <div className="grid grid-cols-3 gap-2">
+                  <Button
+                    type="button"
+                    className="h-11"
+                    onClick={() => void onRate("know")}
+                    disabled={busy}
+                  >
                     Je sais
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
+                    className="h-11"
                     onClick={() => void onRate("medium")}
                     disabled={busy}
                   >
@@ -435,11 +504,15 @@ export default function ReviewPage() {
                   <Button
                     type="button"
                     variant="destructive"
+                    className="h-11"
                     onClick={() => void onRate("again")}
                     disabled={busy}
                   >
                     À revoir
                   </Button>
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Raccourcis : Entrée pour révéler, puis 1 · 2 · 3 pour noter
                 </div>
               </div>
             )}

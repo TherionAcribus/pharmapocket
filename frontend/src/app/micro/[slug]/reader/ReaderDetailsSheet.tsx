@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { SeeMoreRenderer } from "@/components/SeeMoreRenderer";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -17,6 +18,34 @@ type ReaderDetailsSheetProps = {
   data: MicroArticleDetail;
   sections: SeeMoreSections;
 };
+
+/** Question dont l'explication reste masquée jusqu'à un tap explicite. */
+function QuestionDisclosure({ prompt, explanation }: { prompt: string; explanation?: string | null }) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <div className="rounded-xl border p-4">
+      <div className="text-sm font-semibold">{prompt}</div>
+      {explanation ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? "Masquer l'explication" : "Voir l'explication"}
+          </Button>
+          {open ? (
+            <div className="mt-2 text-sm text-muted-foreground">{explanation}</div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 /** Panneau « Détails & sources », ouvert au swipe vers le haut ou au bouton. */
 export function ReaderDetailsSheet({
@@ -85,7 +114,7 @@ export function ReaderDetailsSheet({
               <>
                 <Separator />
                 <div className="space-y-3">
-                  <div className="text-sm font-semibold">Contenu long</div>
+                  <div className="text-sm font-semibold">Pour aller plus loin</div>
                   <SeeMoreRenderer seeMore={detailBlocks} />
                 </div>
               </>
@@ -107,16 +136,15 @@ export function ReaderDetailsSheet({
                 <div className="space-y-3">
                   <div className="text-sm font-semibold">Sources</div>
 
-                  <div className="rounded-xl border bg-card p-4">
-                    <div className="text-sm font-semibold">Crédibilité</div>
-                    <div className="mt-2 text-sm text-muted-foreground">
-                      {data.published_at ? (
+                  {/* Sans date de publication, la carte serait vide : on ne la rend pas. */}
+                  {data.published_at ? (
+                    <div className="rounded-xl border bg-card p-4">
+                      <div className="text-sm font-semibold">Crédibilité</div>
+                      <div className="mt-2 text-sm text-muted-foreground">
                         <div>Publié le {new Date(data.published_at).toLocaleDateString()}</div>
-                      ) : (
-                        <div>Date de vérification à ajouter.</div>
-                      )}
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
 
                   <SeeMoreRenderer seeMore={referenceBlocks} links={data.links} />
                 </div>
@@ -130,12 +158,7 @@ export function ReaderDetailsSheet({
                   <div className="text-sm font-semibold">Questions</div>
                   <div className="space-y-3">
                     {data.questions.map((q) => (
-                      <div key={q.id} className="rounded-xl border p-4">
-                        <div className="text-sm font-semibold">{q.prompt}</div>
-                        {q.explanation ? (
-                          <div className="mt-2 text-sm text-muted-foreground">{q.explanation}</div>
-                        ) : null}
-                      </div>
+                      <QuestionDisclosure key={q.id} prompt={q.prompt} explanation={q.explanation} />
                     ))}
                   </div>
                 </div>
