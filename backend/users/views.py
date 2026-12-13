@@ -65,9 +65,19 @@ class MeView(APIView):
                 "has_usable_password": bool(user.has_usable_password()),
                 "is_staff": user.is_staff,
                 "is_superuser": user.is_superuser,
-                # Accès direct : ces champs sont sur le modèle — un repli
-                # `getattr` masquerait une vraie régression (champ renommé,
-                # migration manquante) en renvoyant silencieusement le défaut.
+                # Duplication assumée avec `/preferences/` : la redirection
+                # d'accueil est décidée depuis `/me/` — sur la landing, après
+                # le login et après le retour OAuth — parce que ce endpoint
+                # est déjà indispensable à ces écrans. Lire `/preferences/`
+                # à la place ajouterait un aller-retour en cascade (la query
+                # ne part qu'une fois la session connue) à chacune de ces
+                # navigations. `/preferences/` reste la source canonique et
+                # le seul chemin d'écriture ; le frontend répercute la
+                # réponse du PATCH dans les deux caches (voir
+                # `usePatchPreferences`), et `PreferencesApiTests` épingle
+                # l'accord des deux lectures. Accès direct aux champs — un
+                # repli `getattr` masquerait une vraie régression (champ
+                # renommé, migration manquante) en renvoyant le défaut.
                 "landing_redirect_enabled": user.landing_redirect_enabled,
                 "landing_redirect_target": user.landing_redirect_target,
             }

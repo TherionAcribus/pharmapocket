@@ -100,7 +100,23 @@ export function usePatchPreferences() {
     mutationFn: patchPreferences,
     onSuccess: (prefs) => {
       queryClient.setQueryData(queryKeys.preferences, prefs);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+      // `/me/` expose les mêmes champs de redirection — c'est le modèle de
+      // lecture des décisions d'après-login et de la page d'accueil (voir
+      // `MeView`) : la réponse du PATCH y est répercutée immédiatement. Une
+      // simple invalidation laisserait l'ancienne valeur dans le cache le
+      // temps du refetch — assez longtemps pour rediriger vers l'ancienne
+      // cible un utilisateur qui vient de la changer. La réponse est
+      // exhaustive et écrite dans la même transaction, le cache reste exact
+      // sans requête supplémentaire.
+      queryClient.setQueryData<CurrentUser | null>(queryKeys.me, (me) =>
+        me
+          ? {
+              ...me,
+              landing_redirect_enabled: prefs.landing_redirect_enabled,
+              landing_redirect_target: prefs.landing_redirect_target,
+            }
+          : me
+      );
       // Le plafond de nouvelles cartes change ce que les compteurs annoncent.
       void queryClient.invalidateQueries({ queryKey: ["srs-counts"] });
     },

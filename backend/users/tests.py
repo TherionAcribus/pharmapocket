@@ -261,3 +261,25 @@ class PreferencesApiTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.dose_cards_per_day, 8)
         self.assertFalse(hasattr(self.user, "couleur_preferee"))
+
+    def test_me_and_preferences_agree_on_landing_redirect(self):
+        """La duplication `/me/` ↔ `/preferences/` est un modèle de lecture
+        délibéré (voir `MeView`) : ce contrat épingle que les deux endpoints
+        ne peuvent pas diverger, avant comme après une écriture."""
+
+        def read_pair(path):
+            data = self.client.get(path, secure=True).json()
+            return (data["landing_redirect_enabled"], data["landing_redirect_target"])
+
+        # Défauts : les deux lectures racontent la même chose.
+        self.assertEqual(
+            read_pair("/api/v1/auth/me/"),
+            read_pair("/api/v1/auth/preferences/"),
+        )
+
+        self._patch({"landing_redirect_enabled": True, "landing_redirect_target": "review"})
+        self.assertEqual(
+            read_pair("/api/v1/auth/me/"),
+            read_pair("/api/v1/auth/preferences/"),
+        )
+        self.assertEqual(read_pair("/api/v1/auth/me/"), (True, "review"))
