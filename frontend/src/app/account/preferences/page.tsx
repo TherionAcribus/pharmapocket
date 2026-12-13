@@ -257,32 +257,33 @@ export default function PreferencesPage() {
           </div>
         </div>
 
-        {isLoggedIn ? (
-          <div className="rounded-xl border bg-card p-4">
-            <div className="text-sm font-medium">Lecture</div>
-            <div className="mt-1 text-sm text-muted-foreground">
-              Animation lors du passage à la carte suivante / précédente.
-            </div>
-
-            {/* Le `<label>` renvoie le clic vers la case : une seule cible
-                interactive, annoncée une seule fois par les lecteurs d'écran —
-                l'ancienne structure imbriquait deux `<button>`. */}
-            <label
-              htmlFor="slide-transition-enabled"
-              className="mt-4 flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-3 text-left"
-            >
-              <Checkbox
-                id="slide-transition-enabled"
-                checked={slideTransitionEnabled}
-                onCheckedChange={(v) => onSetSlideTransitionEnabled(Boolean(v))}
-              />
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium">Transition “glisser” entre les cartes</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">Activée par défaut</div>
-              </div>
-            </label>
+        {/* Réglage purement local (`localStorage`), comme le thème : il est
+            accessible aux visiteurs anonymes, contrairement aux sections
+            suivantes qui sont synchronisées avec le compte. */}
+        <div className="rounded-xl border bg-card p-4">
+          <div className="text-sm font-medium">Lecture</div>
+          <div className="mt-1 text-sm text-muted-foreground">
+            Animation lors du passage à la carte suivante / précédente.
           </div>
-        ) : null}
+
+          {/* Le `<label>` renvoie le clic vers la case : une seule cible
+              interactive, annoncée une seule fois par les lecteurs d'écran —
+              l'ancienne structure imbriquait deux `<button>`. */}
+          <label
+            htmlFor="slide-transition-enabled"
+            className="mt-4 flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-3 text-left"
+          >
+            <Checkbox
+              id="slide-transition-enabled"
+              checked={slideTransitionEnabled}
+              onCheckedChange={(v) => onSetSlideTransitionEnabled(Boolean(v))}
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium">Transition “glisser” entre les cartes</div>
+              <div className="mt-0.5 text-xs text-muted-foreground">Activée par défaut</div>
+            </div>
+          </label>
+        </div>
 
         {isLoggedIn ? (
           <div className="rounded-xl border bg-card p-4">

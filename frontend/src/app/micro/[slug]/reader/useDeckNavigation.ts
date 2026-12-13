@@ -87,8 +87,7 @@ export function useDeckNavigation({
   }, []);
 
   React.useEffect(() => {
-    const shouldAnimate = isLoggedIn ? slideTransitionEnabled : true;
-    if (!shouldAnimate) {
+    if (!slideTransitionEnabled) {
       setIncomingSlideDir(null);
       setIncomingSlideActive(false);
       return;
@@ -120,7 +119,7 @@ export function useDeckNavigation({
       window.cancelAnimationFrame(raf1);
       window.clearTimeout(t);
     };
-  }, [slug, isLoggedIn, slideTransitionEnabled]);
+  }, [slug, slideTransitionEnabled]);
 
   React.useEffect(() => {
     const d = readDeckFromSession();
@@ -217,8 +216,7 @@ export function useDeckNavigation({
         router.push(`/micro/${encodeURIComponent(targetSlug)}`);
       };
 
-      const shouldAnimate = isLoggedIn ? slideTransitionEnabled : true;
-      if (!shouldAnimate) {
+      if (!slideTransitionEnabled) {
         doNavigate();
         return;
       }
@@ -237,7 +235,7 @@ export function useDeckNavigation({
         setOutgoingSlideDir(null);
       }, 220);
     },
-    [deck, currentIndex, isLoggedIn, router, slideTransitionEnabled]
+    [deck, currentIndex, router, slideTransitionEnabled]
   );
 
   const cardMotion = React.useMemo(() => {
