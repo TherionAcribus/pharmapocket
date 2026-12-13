@@ -1453,7 +1453,7 @@ export interface components {
             landing_redirect_target?: components["schemas"]["LandingRedirectTargetEnum"];
             srs_new_cards_per_day?: number;
             dose_cards_per_day?: number;
-            accent_color?: string | null;
+            accent_color?: string;
         };
         /**
          * @description * `waves` - waves

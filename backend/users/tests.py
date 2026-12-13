@@ -172,3 +172,92 @@ class PreferencesApiTests(TestCase):
         for invalid in ("#fff", "#f5b70080", "f5b700", "red", 12, True, "#f5b70"):
             resp = self._patch({"accent_color": invalid})
             self.assertEqual(resp.status_code, 400, f"{invalid!r} devrait être refusé")
+
+    def test_requires_authentication(self):
+        self.client.logout()
+        self.assertEqual(self.client.get("/api/v1/auth/preferences/", secure=True).status_code, 403)
+        self.assertEqual(self._patch({"landing_redirect_enabled": True}).status_code, 403)
+
+    def test_get_returns_all_fields_with_defaults(self):
+        resp = self.client.get("/api/v1/auth/preferences/", secure=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            resp.json(),
+            {
+                "landing_redirect_enabled": False,
+                "landing_redirect_target": "start",
+                "srs_new_cards_per_day": 10,
+                "dose_cards_per_day": 5,
+                "accent_color": None,
+            },
+        )
+
+    def test_landing_redirect_roundtrip(self):
+        resp = self._patch({"landing_redirect_enabled": True})
+        self.assertEqual(resp.status_code, 200)
+        self.assertIs(resp.json()["landing_redirect_enabled"], True)
+
+        resp = self._patch({"landing_redirect_target": "quiz"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["landing_redirect_target"], "quiz")
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.landing_redirect_enabled)
+        self.assertEqual(self.user.landing_redirect_target, "quiz")
+
+    def test_landing_redirect_target_validation(self):
+        for invalid in ("accueil", "START", "", 12, True, None):
+            resp = self._patch({"landing_redirect_target": invalid})
+            self.assertEqual(resp.status_code, 400, f"{invalid!r} devrait être refusé")
+
+    def test_landing_redirect_enabled_is_strictly_typed(self):
+        # Les coercions de DRF ("true", "1") sont refusées : en JSON, une
+        # chaîne est une erreur de typage du client, pas une valeur valide.
+        for invalid in ("true", "1", 1, 0, None):
+            resp = self._patch({"landing_redirect_enabled": invalid})
+            self.assertEqual(resp.status_code, 400, f"{invalid!r} devrait être refusé")
+
+    def test_partial_patch_preserves_other_fields(self):
+        # Régression du bug d'écrasement : un PATCH ne touche qu'au champ
+        # demandé, les autres préférences ne doivent pas bouger.
+        self._patch({"landing_redirect_target": "quiz"})
+        self._patch({"dose_cards_per_day": 20})
+
+        resp = self._patch({"landing_redirect_enabled": True})
+        self.assertEqual(resp.status_code, 200)
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.landing_redirect_target, "quiz")
+        self.assertEqual(self.user.dose_cards_per_day, 20)
+        self.assertTrue(self.user.landing_redirect_enabled)
+
+    def test_dose_cards_per_day_roundtrip(self):
+        resp = self._patch({"dose_cards_per_day": 15})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["dose_cards_per_day"], 15)
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.dose_cards_per_day, 15)
+
+    def test_dose_cards_per_day_validation(self):
+        # Pas de zéro : une dose à 0 carte n'a pas de sens, le minimum est 1.
+        for invalid in (0, 51, "5", True, None, -1):
+            resp = self._patch({"dose_cards_per_day": invalid})
+            self.assertEqual(resp.status_code, 400, f"{invalid!r} devrait être refusé")
+
+    def test_empty_payload_rejected(self):
+        resp = self._patch({})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_unknown_fields_only_rejected(self):
+        # Les clés inconnues sont ignorées : si c'est tout ce que le client a
+        # envoyé, il n'y a rien à écrire — même rejet qu'un payload vide.
+        resp = self._patch({"couleur_preferee": "bleu"})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_unknown_fields_are_ignored_alongside_valid_ones(self):
+        resp = self._patch({"dose_cards_per_day": 8, "couleur_preferee": "bleu"})
+        self.assertEqual(resp.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.dose_cards_per_day, 8)
+        self.assertFalse(hasattr(self.user, "couleur_preferee"))

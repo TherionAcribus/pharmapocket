@@ -3201,7 +3201,6 @@ components:
           minimum: 1
         accent_color:
           type: string
-          nullable: true
     PatternEnum:
       enum:
       - waves
