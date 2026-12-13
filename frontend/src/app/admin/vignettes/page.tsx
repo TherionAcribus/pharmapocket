@@ -638,7 +638,7 @@ export default function AdminVignettesPage() {
                       ) : editingOrphanUnchanged ? (
                         <div
                           id="edit-slug-feedback"
-                          className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-xs text-amber-800 dark:text-amber-300"
+                          className="rounded-md border border-warning/40 bg-warning/5 p-2 text-xs text-warning"
                           role="status"
                         >
                           Ce slug est déjà hors taxonomie. Vous pouvez corriger son style ou le rattacher à une maladie
@@ -647,7 +647,7 @@ export default function AdminVignettesPage() {
                       ) : editSlugChanged && editPathology ? (
                         <div
                           id="edit-slug-feedback"
-                          className="rounded-md border border-emerald-600/30 bg-emerald-600/5 p-2 text-xs text-emerald-800 dark:text-emerald-300"
+                          className="rounded-md border border-success/30 bg-success/5 p-2 text-xs text-success"
                           role="status"
                         >
                           Après enregistrement, cet override sera rattaché à « {editPathology.path} ».

@@ -224,7 +224,7 @@ export default function LoginClient() {
             ) : null}
 
             {emailVerificationPending ? (
-              <div className="rounded-md border bg-amber-500/10 p-2 text-sm">
+              <div className="rounded-md border bg-warning/10 p-2 text-sm">
                 <div className="font-medium">Adresse email à vérifier</div>
                 <div className="text-muted-foreground">
                   Ton compte nécessite une confirmation par email avant de pouvoir te connecter.

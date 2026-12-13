@@ -76,7 +76,7 @@ function IssueList({ question }: { question: ParsedQuestion }) {
         </ul>
       ) : null}
       {question.notices.length ? (
-        <ul className="space-y-0.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-xs text-amber-800 dark:text-amber-300">
+        <ul className="space-y-0.5 rounded-md border border-warning/40 bg-warning/5 p-2 text-xs text-warning">
           {question.notices.map((notice, i) => (
             <li key={i}>⚠ {notice}</li>
           ))}
@@ -107,7 +107,7 @@ function ChoiceButton({
       className={cn(
         "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors",
         state === "idle" && "hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        state === "correct" && "border-emerald-600/40 bg-emerald-600/5 text-emerald-900 dark:text-emerald-200",
+        state === "correct" && "border-success/40 bg-success/5 text-success",
         state === "wrong" && "border-destructive/50 bg-destructive/5",
         state === "missed" && "opacity-60",
         disabled && "cursor-default"
@@ -117,14 +117,14 @@ function ChoiceButton({
         aria-hidden
         className={cn(
           "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-          state === "correct" && "border-emerald-600/60 bg-emerald-600/15",
+          state === "correct" && "border-success/60 bg-success/15",
           state === "wrong" && "border-destructive/60 bg-destructive/10"
         )}
       >
         {letter}
       </span>
       <span className="flex-1">{text}</span>
-      {state === "correct" ? <Check aria-hidden className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" /> : null}
+      {state === "correct" ? <Check aria-hidden className="size-4 shrink-0 text-success" /> : null}
       {state === "wrong" ? <X aria-hidden className="size-4 shrink-0 text-destructive" /> : null}
     </button>
   );
@@ -216,7 +216,7 @@ function QuestionPreviewItem({ question, index }: { question: ParsedQuestion; in
                 className={cn(
                   "rounded-md border p-2 text-xs",
                   correct
-                    ? "border-emerald-600/30 bg-emerald-600/5 text-emerald-800 dark:text-emerald-300"
+                    ? "border-success/30 bg-success/5 text-success"
                     : "border-destructive/40 bg-destructive/5 text-foreground"
                 )}
               >

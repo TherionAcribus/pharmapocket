@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
             ) : null}
 
             {done ? (
-              <div className="rounded-md border bg-emerald-500/5 p-2 text-sm">
+              <div className="rounded-md border bg-success/5 p-2 text-sm">
                 Demande envoyée. Vérifie ta boîte mail.
               </div>
             ) : null}

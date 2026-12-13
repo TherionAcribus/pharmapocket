@@ -26,7 +26,7 @@ export function ContrastNotice({ bg, accent }: { bg: string; accent: string }) {
       className={cn(
         "rounded-md border p-2 text-xs",
         result.passes
-          ? "border-emerald-600/30 bg-emerald-600/5 text-emerald-800 dark:text-emerald-300"
+          ? "border-success/30 bg-success/5 text-success"
           : "border-destructive/40 bg-destructive/5 text-destructive"
       )}
       role="status"

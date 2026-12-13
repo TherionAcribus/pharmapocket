@@ -213,7 +213,7 @@ export default function AccountPage() {
           </div>
 
           {emailDone ? (
-            <div className="rounded-md border bg-emerald-500/5 p-2 text-sm">
+            <div className="rounded-md border bg-success/5 p-2 text-sm">
               Demande envoyée. Vérifie ta boîte mail.
             </div>
           ) : null}
@@ -271,7 +271,7 @@ export default function AccountPage() {
           </div>
 
           {passwordDone ? (
-            <div className="rounded-md border bg-emerald-500/5 p-2 text-sm">
+            <div className="rounded-md border bg-success/5 p-2 text-sm">
               Mot de passe mis à jour.
             </div>
           ) : null}
