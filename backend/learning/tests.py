@@ -240,6 +240,61 @@ class SrsApiTests(APITestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data["card"]["id"], other.id)
 
+    def test_new_cards_quota_caps_counts(self):
+        """Sans plafond, un pack de 60 fiches afficherait « 60 à revoir »."""
+        self.user.srs_new_cards_per_day = 1
+        self.user.save()
+        self._add_card(title="Aspirine", slug="aspirine-quota")
+        self._add_card(title="Ibuprofene", slug="ibuprofene-quota")
+
+        # Trois cartes jamais vues, mais le plafond n'en laisse servir qu'une.
+        data = self._counts(f"?scope=deck&deck_id={self.deck.id}")
+        self.assertEqual(data["total"], 3)
+        self.assertEqual(data["new"], 1)
+
+    def test_new_cards_quota_exhaustion_stops_unseen_but_not_due(self):
+        self.user.srs_new_cards_per_day = 1
+        self.user.save()
+        self._add_card(title="Aspirine", slug="aspirine-quota")
+
+        url = f"/api/v1/learning/srs/next/?scope=deck&deck_id={self.deck.id}"
+        first = self.client.get(url, secure=True)
+        self.assertEqual(first.data["card"]["id"], self.card.id)
+
+        # Une première revue introduit la carte : le quota du jour est épuisé.
+        self._review("know")
+        self.assertEqual(self._counts(f"?scope=deck&deck_id={self.deck.id}")["new"], 0)
+
+        # La carte jamais vue n'est plus servie, même en mode « tout » : le
+        # plafond vaut partout. Seule l'échéance future reste servable.
+        resp = self.client.get(f"{url}&only_due=true", secure=True)
+        self.assertIsNone(resp.data.get("card"))
+        resp = self.client.get(f"{url}&only_due=false", secure=True)
+        self.assertEqual(resp.data["card"]["id"], self.card.id)
+
+    def test_new_cards_quota_resets_the_next_day(self):
+        self.user.srs_new_cards_per_day = 1
+        self.user.save()
+        self._add_card(title="Aspirine", slug="aspirine-quota")
+        self._review("know")
+        self.assertEqual(self._counts(f"?scope=deck&deck_id={self.deck.id}")["new"], 0)
+
+        # La revue d'hier ne consomme pas le quota d'aujourd'hui.
+        CardSRSState.objects.filter(user=self.user, microarticle_id=self.card.id).update(
+            created_at=timezone.now() - timedelta(days=1)
+        )
+        self.assertEqual(self._counts(f"?scope=deck&deck_id={self.deck.id}")["new"], 1)
+
+    def test_zero_new_cards_per_day_disables_introductions(self):
+        self.user.srs_new_cards_per_day = 0
+        self.user.save()
+        data = self._counts(f"?scope=deck&deck_id={self.deck.id}")
+        self.assertEqual(data["new"], 0)
+
+        url = f"/api/v1/learning/srs/next/?scope=deck&deck_id={self.deck.id}"
+        resp = self.client.get(url, secure=True)
+        self.assertIsNone(resp.data.get("card"))
+
     def _counts(self, query: str = ""):
         resp = self.client.get(f"/api/v1/learning/srs/counts/{query}", secure=True)
         self.assertEqual(resp.status_code, 200)

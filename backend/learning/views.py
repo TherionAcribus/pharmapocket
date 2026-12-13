@@ -347,6 +347,29 @@ def _scope_candidates(user, *, scope: str | None, deck_id: int | None, deck_ids:
     return MicroArticlePage.objects.live().public().filter(id__in=card_ids_qs).select_related("cover_image")
 
 
+def _new_cards_quota_remaining(user, now) -> int:
+    """Nouvelles cartes encore introduisables aujourd'hui pour cet utilisateur.
+
+    Le plafond (`srs_new_cards_per_day`, réglable dans les préférences) est
+    global, tous scopes confondus : il rythme la charge de travail du jour,
+    pas un deck en particulier. Sans lui, ajouter un pack de 60 fiches met
+    aussitôt « 60 à revoir maintenant » et la session devient un marathon de
+    premières expositions — l'inverse de la révision espacée. Le plafond vaut
+    aussi en mode « Tout » : ce mode sert à revoir en avance des cartes déjà
+    introduites, pas à contourner le rythme d'introduction.
+
+    « Aujourd'hui » est le jour du serveur, pas celui de l'appareil — choix de
+    MVP assumé, le fuseau de l'utilisateur n'est pas connu.
+    """
+
+    cap = int(getattr(user, "srs_new_cards_per_day", 10) or 0)
+    introduced_today = CardSRSState.objects.filter(
+        user=user,
+        created_at__date=timezone.localdate(now),
+    ).count()
+    return max(0, cap - introduced_today)
+
+
 class SRSNextView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -402,7 +425,11 @@ class SRSNextView(APIView):
             serializer = SRSNextSerializer(payload)
             return Response(serializer.data)
 
-        unseen = candidates.exclude(srs_states__user=request.user).order_by("id").first()
+        # Quota du jour épuisé : les cartes jamais vues attendent demain, quel
+        # que soit le mode — seules les échéances restent servables.
+        unseen = None
+        if _new_cards_quota_remaining(request.user, now) > 0:
+            unseen = candidates.exclude(srs_states__user=request.user).order_by("id").first()
         if unseen is not None:
             payload = {
                 "card": MicroArticleCardSerializer(unseen).data,
@@ -480,8 +507,10 @@ class SRSCountsView(APIView):
         seen = states.count()
         total = candidates.count()
         # Une carte jamais notée est servie immédiatement par `srs/next/`, même
-        # en mode « dues » : elle compte donc comme disponible, pas comme future.
-        new = max(0, total - seen)
+        # en mode « dues » : elle compte donc comme disponible, pas comme future —
+        # dans la limite du quota du jour. Le reliquat éventuel n'apparaît pas
+        # ici : il se déduit côté client de `total - due - later - new`.
+        new = min(max(0, total - seen), _new_cards_quota_remaining(request.user, now))
 
         serializer = SRSCountsSerializer(
             {

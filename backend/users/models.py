@@ -19,6 +19,12 @@ class User(AbstractUser):
         default=HomeRedirectTarget.START,
     )
 
+    # Plafond de nouvelles cartes introduites par jour dans la file SRS.
+    # Sans lui, ajouter un pack de 60 fiches affiche « 60 à revoir maintenant »
+    # et la session du jour devient un marathon de premières expositions —
+    # exactement ce que la révision espacée cherche à éviter.
+    srs_new_cards_per_day = models.PositiveSmallIntegerField(default=10)
+
     pseudo = models.CharField(max_length=60, blank=True, default="")
 
     class Meta:

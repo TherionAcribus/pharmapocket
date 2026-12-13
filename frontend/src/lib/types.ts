@@ -1378,6 +1378,7 @@ export interface components {
         PatchedUserPreferencesUpdate: {
             landing_redirect_enabled?: boolean;
             landing_redirect_target?: components["schemas"]["LandingRedirectTargetEnum"];
+            srs_new_cards_per_day?: number;
         };
         /**
          * @description * `waves` - waves
@@ -1611,6 +1612,7 @@ export interface components {
         UserPreferences: {
             landing_redirect_enabled: boolean;
             landing_redirect_target: components["schemas"]["LandingRedirectTargetEnum"];
+            srs_new_cards_per_day: number;
         };
     };
     responses: never;

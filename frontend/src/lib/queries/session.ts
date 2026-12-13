@@ -101,6 +101,8 @@ export function usePatchPreferences() {
     onSuccess: (prefs) => {
       queryClient.setQueryData(queryKeys.preferences, prefs);
       void queryClient.invalidateQueries({ queryKey: queryKeys.me });
+      // Le plafond de nouvelles cartes change ce que les compteurs annoncent.
+      void queryClient.invalidateQueries({ queryKey: ["srs-counts"] });
     },
   });
 }

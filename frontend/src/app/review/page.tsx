@@ -17,6 +17,7 @@ import { useMe } from "@/lib/queries/session";
 import { useRateSrsCard, useSrsCounts, useSrsNext } from "@/lib/queries/srs";
 import {
   availableCount,
+  newCardsBacklog,
   pluralCards,
   pluralize,
   REVIEW_DEFAULT_ONLY_DUE,
@@ -111,6 +112,7 @@ export default function ReviewPage() {
 
   const available = availableCount(counts);
   const laterCount = counts?.later ?? 0;
+  const backlog = newCardsBacklog(counts);
   const totalCount = counts?.total ?? 0;
   // Ce que la file peut servir avec les réglages courants : en mode « tout »,
   // les échéances futures rentrent aussi dans la session.
@@ -354,6 +356,7 @@ export default function ReviewPage() {
         <div className="mt-2 text-xs text-muted-foreground">
           {counts.due} {pluralize(counts.due, "due")} · {counts.new}{" "}
           {pluralize(counts.new, "nouvelle")} · {laterCount} plus tard
+          {backlog > 0 ? ` · ${backlog} ${pluralize(backlog, "nouvelle")} en réserve` : ""}
         </div>
       ) : null}
 
@@ -373,6 +376,17 @@ export default function ReviewPage() {
               ? "Aucune carte dans cette sélection."
               : "Rien à revoir pour l'instant — reviens plus tard."}
           </div>
+          {backlog > 0 ? (
+            <div className="text-sm text-muted-foreground">
+              Ton quota de nouvelles cartes du jour est atteint : {backlog}{" "}
+              {pluralize(backlog, "nouvelle")} en réserve pour demain. Ce rythme se règle
+              dans{" "}
+              <Link href="/account/preferences" className="underline underline-offset-2">
+                les préférences
+              </Link>
+              .
+            </div>
+          ) : null}
           {laterCount > 0 ? (
             <Button
               type="button"

@@ -22,6 +22,21 @@ export function availableCount(counts: SrsCounts | undefined | null): number {
   return counts.due + counts.new;
 }
 
+/**
+ * Nouvelles cartes présentes dans la sélection mais pas introduisables
+ * aujourd'hui, le quota du jour étant consommé.
+ *
+ * Le serveur ne le rapporte pas directement : il se déduit de ce qu'il
+ * annonce. `total` couvre toutes les cartes de la sélection ; les cartes déjà
+ * introduites se répartissent entre `due` et `later`, et `new` est la part de
+ * nouvelles servable aujourd'hui. Le reste — `total - due - later - new` —
+ * est le reliquat de nouvelles cartes qui attendront demain.
+ */
+export function newCardsBacklog(counts: SrsCounts | undefined | null): number {
+  if (!counts) return 0;
+  return Math.max(0, counts.total - counts.due - counts.later - counts.new);
+}
+
 /** Un badge d'onglet reste lisible : au-delà de 99, on tronque. */
 export function formatDueCount(count: number): string {
   return count > 99 ? "99+" : String(count);

@@ -116,6 +116,16 @@ export default function PreferencesPage() {
     });
   };
 
+  const newCardsPerDay = preferences?.srs_new_cards_per_day ?? 10;
+  const saveNewCardsPerDay = (value: number) => {
+    if (!isLoggedIn || landingRedirectSaving) return;
+    patchPreferencesMutation.mutate({ srs_new_cards_per_day: value });
+  };
+
+  // Valeurs proposées, auxquelles on joint la valeur courante si elle a été
+  // fixée autrement (la liste reste alors fidèle au réglage en place).
+  const newCardsPresets = [...new Set([5, 10, 20, 50, newCardsPerDay])].sort((a, b) => a - b);
+
   return (
     <MobileScaffold title="Préférences">
       <div className="space-y-3">
@@ -210,6 +220,30 @@ export default function PreferencesPage() {
                 <div className="mt-0.5 text-xs text-muted-foreground">Activée par défaut</div>
               </div>
             </button>
+          </div>
+        ) : null}
+
+        {isLoggedIn ? (
+          <div className="rounded-xl border bg-card p-4">
+            <div className="text-sm font-medium">Révision</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              Nouvelles cartes introduites par jour dans tes révisions. Les cartes déjà
+              introduites reviennent à leur échéance, sans plafond.
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {newCardsPresets.map((value) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={newCardsPerDay === value ? "default" : "outline"}
+                  disabled={landingRedirectLoading || landingRedirectSaving}
+                  onClick={() => saveNewCardsPerDay(value)}
+                >
+                  {value}
+                </Button>
+              ))}
+            </div>
           </div>
         ) : null}
 

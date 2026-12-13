@@ -102,3 +102,36 @@ class AuthenticationBackendChainTests(TestCase):
             .objects.create_superuser(username="root", email="r@example.com", password="pw")
             .has_perm("users.change_user")
         )
+
+
+class PreferencesApiTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="u-pref", email="p@example.com", password="pw")
+        self.client.force_login(self.user)
+
+    def _patch(self, payload):
+        return self.client.patch(
+            "/api/v1/auth/preferences/",
+            payload,
+            content_type="application/json",
+            secure=True,
+        )
+
+    def test_new_cards_per_day_roundtrip(self):
+        resp = self.client.get("/api/v1/auth/preferences/", secure=True)
+        self.assertEqual(resp.status_code, 200)
+        # Plafond par défaut.
+        self.assertEqual(resp.json()["srs_new_cards_per_day"], 10)
+
+        resp = self._patch({"srs_new_cards_per_day": 25})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["srs_new_cards_per_day"], 25)
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.srs_new_cards_per_day, 25)
+
+    def test_new_cards_per_day_validation(self):
+        for invalid in (-1, 101, "10", True, None):
+            resp = self._patch({"srs_new_cards_per_day": invalid})
+            self.assertEqual(resp.status_code, 400, f"{invalid!r} devrait être refusé")

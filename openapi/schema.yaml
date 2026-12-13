@@ -3110,6 +3110,10 @@ components:
           type: boolean
         landing_redirect_target:
           $ref: '#/components/schemas/LandingRedirectTargetEnum'
+        srs_new_cards_per_day:
+          type: integer
+          maximum: 100
+          minimum: 0
     PatternEnum:
       enum:
       - waves
@@ -3676,9 +3680,12 @@ components:
           type: boolean
         landing_redirect_target:
           $ref: '#/components/schemas/LandingRedirectTargetEnum'
+        srs_new_cards_per_day:
+          type: integer
       required:
       - landing_redirect_enabled
       - landing_redirect_target
+      - srs_new_cards_per_day
   securitySchemes:
     cookieAuth:
       type: apiKey

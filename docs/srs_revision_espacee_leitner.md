@@ -215,7 +215,25 @@ voir `frontend/src/lib/reviewSession.ts`.
 
 - **Pas de files de session** côté backend : le backend renvoie « une prochaine carte » selon l’état courant.
 - **Sélection de la prochaine carte** : MVP pragmatique (objectif : livrer un flux fonctionnel).
-- **Unseen cards = due** : facilite le démarrage et évite une phase d’initialisation.
+- **Unseen cards = due** : facilite le démarrage et évite une phase d’initialisation — **dans la limite du quota du jour** (voir ci-dessous).
+
+### Quota de nouvelles cartes par jour
+
+Une carte jamais vue n’est servie que dans la limite de `User.srs_new_cards_per_day`
+(**10 par défaut**, réglable de 0 à 100 dans les préférences,
+`PATCH /api/v1/auth/preferences/`). Sans ce plafond, ajouter un pack de 60
+fiches afficherait aussitôt « 60 à revoir maintenant ».
+
+- Le compteur de cartes introduites est **global** (tous scopes confondus) :
+  une introduction est la création du `CardSRSState`, soit la première revue
+  de la carte. « Aujourd’hui » = le jour du serveur.
+- Le plafond vaut **aussi en mode « Tout »** (`only_due=false`) : ce mode sert
+  à revoir en avance des cartes déjà introduites, pas à contourner le rythme.
+- Dans `srs/counts`, `new` est la part de nouvelles cartes **servable
+  aujourd’hui** (plafonnée). Le reliquat retenu par le quota ne sort pas de
+  l’API : il se déduit côté client de `total - due - later - new`
+  (`newCardsBacklog` dans `frontend/src/lib/review.ts`) et s’affiche sur
+  `/review` (« N nouvelles en réserve », avec explication dans l’état vide).
 
 ---
 
