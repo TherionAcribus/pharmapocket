@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  fetchDailyDose,
   fetchSrsCounts,
   fetchSrsNext,
   fetchSrsStreak,
@@ -11,7 +12,7 @@ import {
   type SrsNextQuery,
 } from "@/lib/api/srs";
 import { queryKeys } from "@/lib/queries/keys";
-import type { SrsCounts, SrsNext, SrsStreak } from "@/lib/types";
+import type { DailyDose, SrsCounts, SrsNext, SrsStreak } from "@/lib/types";
 
 // -----------------------------------------------------------------------------
 // Révision (SRS)
@@ -58,6 +59,21 @@ export function useSrsStreak(enabled = true) {
     queryFn: fetchSrsStreak,
     enabled,
     staleTime: 60_000,
+  });
+}
+
+/**
+ * Objectif quotidien de lecture. Pas de cache : la lecture est écrite en
+ * local puis synchronisée en tâche de fond (~1,5 s après), si bien qu'au
+ * retour sur `/discover` la donnée serveur est déjà fraîche — autant toujours
+ * recharger que coupler le sync à la couche requêtes.
+ */
+export function useDailyDose(enabled = true) {
+  return useQuery<DailyDose>({
+    queryKey: queryKeys.dailyDose,
+    queryFn: fetchDailyDose,
+    enabled,
+    staleTime: 0,
   });
 }
 

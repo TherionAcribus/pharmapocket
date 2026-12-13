@@ -663,6 +663,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/dose/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Objectif quotidien de lecture : N fiches lues dans la journée.
+         *
+         *     Le comptage repart du journal (`card_read`), dédoublonné par fiche — relire
+         *     deux fois la même carte ne fait pas avancer la dose deux fois. Le jour est
+         *     celui du serveur, même choix documenté que le quota de nouvelles cartes.
+         */
+        get: operations["learning_daily_dose"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/progress/": {
         parameters: {
             query?: never;
@@ -1361,6 +1384,10 @@ export interface components {
             landing_redirect_enabled: boolean;
             landing_redirect_target: components["schemas"]["LandingRedirectTargetEnum"];
         };
+        DailyDose: {
+            target: number;
+            done: number;
+        };
         /** @description POST /decks/<id>/cards/ — `validated_data["card"]` est la fiche résolue. */
         DeckCardAdd: {
             card_id: number;
@@ -1706,6 +1733,7 @@ export interface components {
             landing_redirect_enabled?: boolean;
             landing_redirect_target?: components["schemas"]["LandingRedirectTargetEnum"];
             srs_new_cards_per_day?: number;
+            dose_cards_per_day?: number;
         };
         /**
          * @description * `waves` - waves
@@ -1949,6 +1977,7 @@ export interface components {
             landing_redirect_enabled: boolean;
             landing_redirect_target: components["schemas"]["LandingRedirectTargetEnum"];
             srs_new_cards_per_day: number;
+            dose_cards_per_day: number;
         };
     };
     responses: never;
@@ -1980,6 +2009,7 @@ export type CategoryPayload = components['schemas']['CategoryPayload'];
 export type CopyDeckResponse = components['schemas']['CopyDeckResponse'];
 export type CountUpdateResponse = components['schemas']['CountUpdateResponse'];
 export type CurrentUser = components['schemas']['CurrentUser'];
+export type DailyDose = components['schemas']['DailyDose'];
 export type DeckCardAdd = components['schemas']['DeckCardAdd'];
 export type DeckCardItem = components['schemas']['DeckCardItem'];
 export type DeckCardsBulkAdd = components['schemas']['DeckCardsBulkAdd'];
@@ -3422,6 +3452,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThumbOverridePublic"][];
+                };
+            };
+        };
+    };
+    learning_daily_dose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyDose"];
                 };
             };
         };

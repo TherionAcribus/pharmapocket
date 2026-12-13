@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    DailyDoseView,
     ProgressImportView,
     ProgressListView,
     ProgressUpsertView,
@@ -18,4 +19,5 @@ urlpatterns = [
     path("srs/next/", SRSNextView.as_view(), name="srs-next"),
     path("srs/review/", SRSReviewView.as_view(), name="srs-review"),
     path("srs/streak/", SRSStreakView.as_view(), name="srs-streak"),
+    path("dose/", DailyDoseView.as_view(), name="daily-dose"),
 ]

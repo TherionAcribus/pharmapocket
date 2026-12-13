@@ -24,6 +24,7 @@ class User(AbstractUser):
     # et la session du jour devient un marathon de premières expositions —
     # exactement ce que la révision espacée cherche à éviter.
     srs_new_cards_per_day = models.PositiveSmallIntegerField(default=10)
+    dose_cards_per_day = models.PositiveSmallIntegerField(default=5)
 
     pseudo = models.CharField(max_length=60, blank=True, default="")
 

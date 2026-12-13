@@ -1413,6 +1413,26 @@ paths:
                 items:
                   $ref: '#/components/schemas/ThumbOverridePublic'
           description: ''
+  /api/v1/learning/dose/:
+    get:
+      operationId: learning_daily_dose
+      description: |-
+        Objectif quotidien de lecture : N fiches lues dans la journée.
+
+        Le comptage repart du journal (`card_read`), dédoublonné par fiche — relire
+        deux fois la même carte ne fait pas avancer la dose deux fois. Le jour est
+        celui du serveur, même choix documenté que le quota de nouvelles cartes.
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyDose'
+          description: ''
   /api/v1/learning/progress/:
     get:
       operationId: learning_progress_list
@@ -2468,6 +2488,18 @@ components:
       - landing_redirect_target
       - pseudo
       - username
+    DailyDose:
+      type: object
+      properties:
+        target:
+          type: integer
+          minimum: 1
+        done:
+          type: integer
+          minimum: 0
+      required:
+      - done
+      - target
     DeckCardAdd:
       type: object
       description: POST /decks/<id>/cards/ — `validated_data["card"]` est la fiche
@@ -3380,6 +3412,10 @@ components:
           type: integer
           maximum: 100
           minimum: 0
+        dose_cards_per_day:
+          type: integer
+          maximum: 50
+          minimum: 1
     PatternEnum:
       enum:
       - waves
@@ -3975,7 +4011,10 @@ components:
           $ref: '#/components/schemas/LandingRedirectTargetEnum'
         srs_new_cards_per_day:
           type: integer
+        dose_cards_per_day:
+          type: integer
       required:
+      - dose_cards_per_day
       - landing_redirect_enabled
       - landing_redirect_target
       - srs_new_cards_per_day

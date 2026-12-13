@@ -122,9 +122,16 @@ export default function PreferencesPage() {
     patchPreferencesMutation.mutate({ srs_new_cards_per_day: value });
   };
 
+  const doseCardsPerDay = preferences?.dose_cards_per_day ?? 5;
+  const saveDoseCardsPerDay = (value: number) => {
+    if (!isLoggedIn || landingRedirectSaving) return;
+    patchPreferencesMutation.mutate({ dose_cards_per_day: value });
+  };
+
   // Valeurs proposées, auxquelles on joint la valeur courante si elle a été
   // fixée autrement (la liste reste alors fidèle au réglage en place).
   const newCardsPresets = [...new Set([5, 10, 20, 50, newCardsPerDay])].sort((a, b) => a - b);
+  const dosePresets = [...new Set([3, 5, 10, 20, doseCardsPerDay])].sort((a, b) => a - b);
 
   return (
     <MobileScaffold title="Préférences">
@@ -239,6 +246,30 @@ export default function PreferencesPage() {
                   variant={newCardsPerDay === value ? "default" : "outline"}
                   disabled={landingRedirectLoading || landingRedirectSaving}
                   onClick={() => saveNewCardsPerDay(value)}
+                >
+                  {value}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {isLoggedIn ? (
+          <div className="rounded-xl border bg-card p-4">
+            <div className="text-sm font-medium">Dose du jour</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              Nombre de cartes à lire chaque jour. Toute lecture compte, où qu’elle ait
+              lieu ; relire la même carte ne la fait pas avancer deux fois.
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {dosePresets.map((value) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={doseCardsPerDay === value ? "default" : "outline"}
+                  disabled={landingRedirectLoading || landingRedirectSaving}
+                  onClick={() => saveDoseCardsPerDay(value)}
                 >
                   {value}
                 </Button>

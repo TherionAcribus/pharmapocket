@@ -6,6 +6,7 @@ from content.models import Deck, DeckCard, MicroArticlePage
 from content.serializers import MicroArticleCardSerializer, ReadStateMapSerializer
 from content.serializers.inputs import ReadStateQuerySerializer
 from django.db import transaction
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import ValidationError as DRFValidationError
@@ -15,6 +16,7 @@ from rest_framework.views import APIView
 
 from .models import CardSRSState, LearningEvent, LessonProgress
 from .serializers import (
+    DailyDoseSerializer,
     LessonProgressSerializer,
     LessonProgressUpdateSerializer,
     ProgressImportResponseSerializer,
@@ -108,6 +110,27 @@ def _public_microarticle_by_id(microarticle_id: int, *, select_cover: bool = Fal
     return queryset.specific().first()
 
 
+def _journal_read_completion(*, user, lesson, was_completed: bool, merged: LessonProgress, device_id: str = ""):
+    """Journalise la transition vers « lu », et rien d'autre.
+
+    Seule la bascule `completed` False → True écrit un événement : les syncs
+    répétées d'une fiche déjà lue ne doivent pas compter plusieurs fois, et la
+    dose du jour dédoublonne de toute façon par fiche. L'événement emporte le
+    `device_id` quand l'écriture vient de l'import — la vue unitaire ne le
+    transporte pas, la colonne reste vide sans gravité.
+    """
+
+    if was_completed or not merged.completed:
+        return
+    LearningEvent.objects.create(
+        user=user,
+        device_id=device_id,
+        type="card_read",
+        lesson=lesson,
+        payload={"source": "progress_sync"},
+    )
+
+
 class ProgressListView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -168,10 +191,14 @@ class ProgressUpsertView(APIView):
                 .first()
             )
 
+            was_completed = bool(existing.completed) if existing else False
             merged = _merge_progress(existing=existing, incoming=payload, now=now)
             merged.user = request.user
             merged.lesson = lesson
             merged.save()
+            _journal_read_completion(
+                user=request.user, lesson=lesson, was_completed=was_completed, merged=merged
+            )
 
         return Response(
             {
@@ -226,10 +253,18 @@ class ProgressImportView(APIView):
                 )
 
                 before_updated_at = existing.updated_at if existing else None
+                was_completed = bool(existing.completed) if existing else False
                 merged = _merge_progress(existing=existing, incoming=incoming, now=now)
                 merged.user = request.user
                 merged.lesson = lesson
                 merged.save()
+                _journal_read_completion(
+                    user=request.user,
+                    lesson=lesson,
+                    was_completed=was_completed,
+                    merged=merged,
+                    device_id=serializer.validated_data.get("device_id", ""),
+                )
 
                 imported += 1
                 if before_updated_at is None or merged.updated_at > before_updated_at:
@@ -646,6 +681,37 @@ class SRSStreakView(APIView):
                 "today_done": streak.today_done,
                 "reviews_today": streak.reviews_today,
                 "last_review_on": streak.last_review_on,
+            }
+        )
+        return Response(serializer.data)
+
+
+class DailyDoseView(APIView):
+    """Objectif quotidien de lecture : N fiches lues dans la journée.
+
+    Le comptage repart du journal (`card_read`), dédoublonné par fiche — relire
+    deux fois la même carte ne fait pas avancer la dose deux fois. Le jour est
+    celui du serveur, même choix documenté que le quota de nouvelles cartes.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(operation_id="learning_daily_dose", responses=DailyDoseSerializer)
+    def get(self, request):
+        now = timezone.now()
+        today = timezone.localtime(now).date()
+        done = (
+            LearningEvent.objects.filter(user=request.user, type="card_read")
+            .annotate(day=TruncDate("created_at", tzinfo=timezone.get_current_timezone()))
+            .filter(day=today)
+            .values("lesson_id")
+            .distinct()
+            .count()
+        )
+        serializer = DailyDoseSerializer(
+            {
+                "target": int(getattr(request.user, "dose_cards_per_day", 5)),
+                "done": done,
             }
         )
         return Response(serializer.data)

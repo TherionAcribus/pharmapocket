@@ -154,11 +154,37 @@ En revanche, la **persistance des reponses individuelles** n a rien : le modele
 part — aucune vue, aucun serializer, aucune URL. Ce volet-la demandera bien un
 endpoint d ecriture dedie.
 
+## Journal des lectures et dose du jour
+Chaque transition `completed` False → True — dans les deux chemins d ecriture
+(upsert unitaire et import en batch) — écrit un `LearningEvent` de type
+`card_read`, dans la même transaction que la progression. Seule la bascule
+compte : les syncs répétées d une fiche déjà lue ne journalisent rien. La
+« non-lecture » manuelle ré-autorise une nouvelle journalisation si la fiche
+est relue.
+
+C est le compteur de la **dose du jour** : objectif quotidien de lecture
+(`dose_cards_per_day` sur le user, défaut 5, réglable 1-50 dans les
+préférences). `GET /api/v1/learning/dose/` renvoie `target` et `done` — le
+nombre de **fiches distinctes** lues dans la journée du serveur (fuseau de
+`TIME_ZONE`, même choix que le quota de nouvelles cartes SRS). Relire deux
+fois la même carte ne fait pas avancer la dose deux fois ; toute lecture
+compte, quel que soit l écran (feed, pack, bibliothèque).
+
+Coté client (`/discover`), la requête n a pas de `staleTime` : la lecture
+est écrite en local puis synchronisée en tâche de fond (~1,5 s de debounce),
+si bien qu au retour sur la page la donnée serveur est déjà fraîche — au
+prix d un éventuel décalage d une carte si l utilisateur revient dans les
+tout premiers instants. Pas de couplage du sync à la couche requêtes : le
+`QueryClient` est une instance de composant, inaccessible depuis le module
+de sync.
+
 ## Limitations actuelles
 - Stockage local utilise `localStorage` (pas IndexedDB).
 - La progression n est pas utilisee pour trier/afficher dans le feed pour l instant.
 - Aucun score de quiz n est produit : `score_best` / `score_last` restent `null`
   (§ « Scores de quiz »).
+- La dose du jour ne compte que les lectures **synchronisées** : hors ligne,
+  le compteur ne bouge pas avant la prochaine sync.
 
 ## Evolutions possibles
 1) Migrer vers IndexedDB si volume de donnees important.

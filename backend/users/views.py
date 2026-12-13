@@ -169,6 +169,7 @@ class PreferencesView(APIView):
                 "landing_redirect_enabled": bool(getattr(user, "landing_redirect_enabled", False)),
                 "landing_redirect_target": getattr(user, "landing_redirect_target", "start"),
                 "srs_new_cards_per_day": int(getattr(user, "srs_new_cards_per_day", 10)),
+                "dose_cards_per_day": int(getattr(user, "dose_cards_per_day", 5)),
             }
         )
 
@@ -217,6 +218,23 @@ class PreferencesView(APIView):
             user.srs_new_cards_per_day = new_cards_per_day
             update_fields.append("srs_new_cards_per_day")
 
+        if "dose_cards_per_day" in payload:
+            dose_cards_per_day = payload.get("dose_cards_per_day")
+            # `bool` est un `int` en Python : sans le test inverse, `true`
+            # passerait pour 1. Pas de zéro ici : une dose à 0 carte n'a pas
+            # de sens, le minimum est 1.
+            if (
+                isinstance(dose_cards_per_day, bool)
+                or not isinstance(dose_cards_per_day, int)
+                or not 1 <= dose_cards_per_day <= 50
+            ):
+                return Response(
+                    {"dose_cards_per_day": "Must be an integer between 1 and 50"},
+                    status=400,
+                )
+            user.dose_cards_per_day = dose_cards_per_day
+            update_fields.append("dose_cards_per_day")
+
         if not update_fields:
             return Response({"detail": "No fields to update"}, status=400)
 
@@ -227,5 +245,6 @@ class PreferencesView(APIView):
                 "landing_redirect_enabled": bool(user.landing_redirect_enabled),
                 "landing_redirect_target": user.landing_redirect_target,
                 "srs_new_cards_per_day": int(user.srs_new_cards_per_day),
+                "dose_cards_per_day": int(user.dose_cards_per_day),
             }
         )

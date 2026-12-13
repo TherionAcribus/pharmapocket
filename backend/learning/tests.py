@@ -708,3 +708,149 @@ class StreakTests(APITestCase):
         self.client.logout()
         resp = self.client.get("/api/v1/learning/srs/streak/", secure=True)
         self.assertEqual(resp.status_code, 403)
+
+
+class CardReadJournalTests(APITestCase):
+    """La transition vers « lu » journalise un card_read — une seule fois."""
+
+    @classmethod
+    def setUpTestData(cls):
+        root = Page.get_first_root_node()
+        if not Site.objects.exists():
+            Site.objects.create(hostname="localhost", root_page=root, is_default_site=True)
+        index = MicroArticleIndexPage(title="Micro", slug="micro")
+        root.add_child(instance=index)
+        index.save_revision().publish()
+        page = MicroArticlePage(
+            title="Metformine",
+            slug="metformine",
+            answer_express="Elle améliore la sensibilité à l'insuline.",
+        )
+        index.add_child(instance=page)
+        page.save_revision().publish()
+
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="u1", email="u1@example.com", password="pw")
+        self.client.force_login(self.user)
+        self.card = MicroArticlePage.objects.get(slug="metformine")
+
+    def _read_events(self):
+        return LearningEvent.objects.filter(user=self.user, type="card_read")
+
+    def _patch_progress(self, **fields):
+        payload = {"updated_at": timezone.now().isoformat(), **fields}
+        resp = self.client.patch(
+            f"/api/v1/learning/progress/{self.card.id}/",
+            payload,
+            format="json",
+            secure=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+
+    def test_completion_writes_one_event(self):
+        self._patch_progress(completed=True)
+        self.assertEqual(self._read_events().count(), 1)
+        self.assertEqual(self._read_events().get().lesson_id, self.card.id)
+
+    def test_repeated_syncs_of_same_completion_count_once(self):
+        self._patch_progress(completed=True)
+        # Le sync retente tant que la fiche est en pending : la même lecture
+        # ne doit pas compter deux fois.
+        self._patch_progress(completed=True)
+        self.assertEqual(self._read_events().count(), 1)
+
+    def test_seen_without_completion_writes_nothing(self):
+        self._patch_progress(seen=True)
+        self.assertEqual(self._read_events().count(), 0)
+
+    def test_import_path_also_journals(self):
+        resp = self.client.post(
+            "/api/v1/learning/progress/import/",
+            {
+                "device_id": "device-test",
+                "lessons": {
+                    str(self.card.id): {
+                        "completed": True,
+                        "updated_at": timezone.now().isoformat(),
+                    }
+                },
+            },
+            format="json",
+            secure=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        event = self._read_events().get()
+        self.assertEqual(event.device_id, "device-test")
+
+    def test_reread_after_unread_journals_again(self):
+        self._patch_progress(completed=True)
+        self._patch_progress(completed=False)
+        self._patch_progress(completed=True)
+        self.assertEqual(self._read_events().count(), 2)
+
+
+class DailyDoseTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        root = Page.get_first_root_node()
+        if not Site.objects.exists():
+            Site.objects.create(hostname="localhost", root_page=root, is_default_site=True)
+        index = MicroArticleIndexPage(title="Micro", slug="micro")
+        root.add_child(instance=index)
+        index.save_revision().publish()
+        for slug in ("carte-a", "carte-b"):
+            page = MicroArticlePage(title=slug, slug=slug, answer_express="…")
+            index.add_child(instance=page)
+            page.save_revision().publish()
+
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="u1", email="u1@example.com", password="pw")
+        self.client.force_login(self.user)
+        self.card_a = MicroArticlePage.objects.get(slug="carte-a").id
+        self.card_b = MicroArticlePage.objects.get(slug="carte-b").id
+
+    def _read_event(self, lesson_id: int, when=None):
+        event = LearningEvent.objects.create(
+            user=self.user, type="card_read", lesson_id=lesson_id, payload={}
+        )
+        if when is not None:
+            LearningEvent.objects.filter(id=event.id).update(created_at=when)
+
+    def _dose(self):
+        resp = self.client.get("/api/v1/learning/dose/", secure=True)
+        self.assertEqual(resp.status_code, 200)
+        return resp.data
+
+    def test_empty_dose(self):
+        data = self._dose()
+        self.assertEqual((data["target"], data["done"]), (5, 0))
+
+    def test_target_comes_from_preferences(self):
+        self.user.dose_cards_per_day = 12
+        self.user.save()
+        self.assertEqual(self._dose()["target"], 12)
+
+    def test_reads_count_distinct_lessons_only(self):
+        # Deux événements pour la même fiche (relecture après « non lu ») :
+        # la dose n'avance que d'un.
+        self._read_event(self.card_a)
+        self._read_event(self.card_a)
+        self._read_event(self.card_b)
+        self.assertEqual(self._dose()["done"], 2)
+
+    def test_yesterday_reads_do_not_count(self):
+        self._read_event(self.card_a, when=timezone.now() - timedelta(days=1))
+        self.assertEqual(self._dose()["done"], 0)
+
+    def test_other_event_types_do_not_count(self):
+        LearningEvent.objects.create(
+            user=self.user, type="srs_reviewed", lesson_id=self.card_a, payload={}
+        )
+        self.assertEqual(self._dose()["done"], 0)
+
+    def test_unauthenticated_is_rejected(self):
+        self.client.logout()
+        resp = self.client.get("/api/v1/learning/dose/", secure=True)
+        self.assertEqual(resp.status_code, 403)

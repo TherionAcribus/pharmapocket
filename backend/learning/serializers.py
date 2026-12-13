@@ -102,3 +102,8 @@ class SRSStreakSerializer(serializers.Serializer):
     today_done = serializers.BooleanField()
     reviews_today = serializers.IntegerField(min_value=0)
     last_review_on = serializers.DateField(allow_null=True)
+
+
+class DailyDoseSerializer(serializers.Serializer):
+    target = serializers.IntegerField(min_value=1)
+    done = serializers.IntegerField(min_value=0)
