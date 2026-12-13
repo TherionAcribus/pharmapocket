@@ -1,4 +1,4 @@
-import type { VisualCode } from "@/components/GeneratedThumb";
+import type { VisualCode } from "@/lib/thumbPalette";
 import type { PatternName } from "@/components/thumbPatterns";
 import type { TaxonomyNode } from "@/lib/types";
 

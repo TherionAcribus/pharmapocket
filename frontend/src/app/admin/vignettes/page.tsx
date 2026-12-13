@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { MobileScaffold } from "@/components/MobileScaffold";
-import { resolveVisualCode } from "@/components/GeneratedThumb";
+import { resolveVisualCode } from "@/lib/thumbPalette";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

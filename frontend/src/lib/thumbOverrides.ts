@@ -3,14 +3,10 @@
 import * as React from "react";
 
 import { useThumbOverridesQuery } from "@/lib/queries/content";
-import type { PatternName } from "@/components/thumbPatterns";
+import type { VisualCode } from "@/lib/thumbPalette";
 import { normalizePattern } from "@/components/thumbPatterns";
 
-export type VisualCode = {
-  bg: string;
-  accent: string;
-  pattern: PatternName;
-};
+export type { VisualCode };
 
 export type ThumbVisualOverrides = Record<string, VisualCode>;
 
